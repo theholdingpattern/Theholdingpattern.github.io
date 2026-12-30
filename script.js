@@ -1,11 +1,11 @@
 const email='TheHoldingPattern@Outlook.com';
 const instagram='https://www.instagram.com/knotyourcfi/';
 const tiktok='https://www.tiktok.com/@theholdingpattern';
-const discordInvite = ''; // Add the Discord invite URL when available.
+const discordInvite = 'https://discord.gg/aWuzemV4cB';
 const books='https://www.faa.gov/regulations_policies/handbooks_manuals/aviation';
 const acs='https://www.faa.gov/training_testing/testing/acs';
 const pages={
- resources:['Aviation Knowledge','Try a flight scenario, practice a checkride or open the pilot tools.',{'Would You Fly?':'#would-you-fly','Pilot Toolbox':'training.html#toolbox','Mock Checkride':'training.html#checkride','Airspace':'#airspace','Flight planning':'#planning','Aircraft systems':'#systems','FAA aviation handbooks':books}],
+ resources:['Aviation Knowledge','Try a flight scenario, practice a checkride or open the pilot tools.',{'Flight Deck • 7 activities':'flight-deck.html','Would You Fly?':'#would-you-fly','Pilot Toolbox':'training.html#toolbox','Mock Checkride':'training.html#checkride','Airspace':'#airspace','Flight planning':'#planning','Aircraft systems':'#systems','FAA aviation handbooks':books}],
  'lesson-library':['CFI Resources','Pick a lesson for a teaching prompt, a student exercise, and a reference.',{'01  Airspace':'#airspace','02  Flight planning':'#planning','03  Aircraft systems':'#systems','Instructor references':'#tools'}],
  airspace:['Airspace','Draw a route across a sectional chart. Have your student mark every airspace boundary, identify the floor and ceiling, and explain what they need before entering each area.',{'FAA aeronautical charts':'https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/vfr/','Lesson library':'#lesson-library'}],
  planning:['Flight Planning','Pick two airports. Ask your student to compare two routes, brief the weather, and explain which conditions would make them delay or divert.',{'Aviation Weather Center':'https://aviationweather.gov/','Lesson library':'#lesson-library'}],
@@ -197,4 +197,3 @@ panel.addEventListener('click', event => {
       event.clientY < rect.top || event.clientY > rect.bottom) dismiss();
 });
 route();
-

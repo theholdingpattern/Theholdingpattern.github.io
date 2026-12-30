@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flight Deck • The Holding Pattern</title>
+<meta name="description" content="Practice aviation radio calls, read weather and sectional symbols, inspect an airplane and test your decision-making.">
+<style>
+@font-face{font-family:Barlow;src:url(barlow-700-normal.woff);font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#080809;color:#fafafa;font:16px/1.5 Arial,sans-serif;min-height:100vh;color-scheme:dark}
+body:before{content:'';position:absolute;inset:0 0 auto;height:420px;z-index:-1;background:linear-gradient(180deg,#08080966,#080809 98%),linear-gradient(90deg,#080809 0%,transparent 95%),url(lounge.png) center 30%/cover}
+main{width:min(1000px,92%);margin:auto;padding:22px 0 40px}
+header,.line,footer,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+header{padding-bottom:15px;border-bottom:1px solid #ffffff26}
+a{color:inherit;text-decoration:none}a:hover{color:#ff9296}
+header a{font:700 17px Barlow,Arial;display:flex;align-items:center;gap:10px}
+header svg{width:70px}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Barlow,Arial;line-height:1.12}
+h1{font-size:clamp(36px,6vw,62px);letter-spacing:-1px;margin:8px 0 12px}h2{font-size:clamp(22px,4vw,30px);margin:10px 0}
+p{color:#d6d3d4}small,footer{color:#bfb9bc;font-size:14px}
+.tag{font:700 13px/1.4 Barlow,Arial;letter-spacing:1.8px;text-transform:uppercase;color:#ff8186}
+.lead{padding:35px 0 26px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.tile,.panel{border:1px solid #484043;border-radius:17px;background:linear-gradient(135deg,#211d20,#101012);padding:21px;overflow-wrap:anywhere;min-width:0}
+.tile{display:flex;flex-direction:column;gap:10px;transition:.2s}
+.tile:hover{border-color:#ff5559;transform:translateY(-2px);color:white}
+.tile .icon{width:50px;height:46px;color:#ff6469;margin:0 0 6px}
+.tile h2{font-size:24px;margin:0}.tile p{font-size:15px;margin-bottom:12px}
+.tile b{margin-top:auto;color:#ff9296;font:700 17px Barlow,Arial}
+.feature{grid-column:span 2;background:radial-gradient(ellipse at top right,#71232a,transparent 85%),#271012;border-color:#a63440}
+.feature h2{font-size:32px}.feature p{max-width:370px}
+footer{padding:22px 0;border-top:1px solid #ffffff20;margin-top:30px}
+footer a,.link{color:#ff999b;text-decoration:underline;text-underline-offset:4px}
+.stage{max-width:700px;margin:auto}
+.stage .lead{padding:22px 0 18px}.stage h1{font-size:clamp(31px,6vw,44px)}
+.panel{padding:clamp(15px,4vw,30px)}
+button,.button{font:700 17px/1.3 Barlow,Arial;cursor:pointer;border-radius:11px;color:white;border:1px solid #5a5255;background:#201f21;min-height:48px;display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 15px;text-align:left}
+button:hover,.button:hover{background:#392125;border-color:#f45f6c;color:white}
+button:disabled{cursor:default}
+.primary{background:#c40919;border-color:#e43343}.primary:hover{background:#a70a17}
+h1[tabindex='-1']:focus{outline:none}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #8cdeff;outline-offset:3px}
+.stack{display:grid;gap:10px;margin:18px 0}.answer{justify-content:flex-start;width:100%}.answer b{color:#ff9197}
+button.right,.good{border-color:#65d4ae;color:#99f6ce;background:#102822}
+button.wrong{border-color:#ff8186;background:#401a20}
+.explain{padding:16px;background:#08090b;border-left:3px solid #e23b46;border-radius:6px;margin:16px 0}
+.explain p,details p{margin-top:7px}.explain strong{color:#ff9da2}.explain.ok{border-color:#65d4ae}.ok strong{color:#95e7c1}
+progress{width:100%;height:8px;accent-color:#ef3c48;margin:10px 0}
+code{color:#a1efdd;font:bold clamp(15px,3vw,19px)/1.7 monospace;display:block;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:12px;background:#051515;padding:16px;margin:15px 0}
+summary{cursor:pointer;padding:10px 0;color:#ffabab}details{margin:8px 0}audio{width:100%;margin:14px 0 0}
+.drawing{display:block;width:100%;max-height:315px;margin:12px auto;border-radius:12px;background:#091118}
+.hot{max-height:none;cursor:crosshair;touch-action:manipulation}
+#result:empty{display:none}.tools{justify-content:flex-start;margin:14px 0}.tools>*{flex:1}
+.review{padding:13px 0;border-bottom:1px solid #ffffff25}
+@media(max-width:810px){.grid{grid-template-columns:1fr 1fr}}
+@media(max-width:540px){.grid{grid-template-columns:1fr}.feature{grid-column:1}.tile{padding:17px}.tile .icon{height:34px;width:38px}.lead{padding:24px 0 20px}header svg{width:53px}header a{font-size:15px}header{gap:6px}.tools{gap:8px}.tools button{padding:10px}.panel .tag{letter-spacing:1px}.stage .lead p{font-size:15px}}
+</style>
+</head>
+<body>
+<main>
+<header><a href="index.html"><svg viewBox="0 0 132 66" aria-hidden="true"><rect x="3" y="16" width="126" height="47" rx="23.5" fill="#080708" stroke="#ff202e" stroke-width="4"/><path fill="white" d="M35 2q2-1 3 2l1 9 9 1.5v2L39 18l-1 8h-5l-1-8-6-.5-1 3h-2v-10h2l1 3 6-.5 1-9z"/></svg>The Holding Pattern</a><a id="back" href="index.html#resources">‹ Resources</a></header>
+<div id="app"></div>
+<footer><a href="https://discord.gg/aWuzemV4cB" target="_blank" rel="noopener">Discuss on Discord ↗</a><a href="training.html#toolbox">Pilot Toolbox</a><a href="training.html#checkride">Mock Checkride</a>
+<span>U.S. ground training only. All scenarios, charts and weather reports are simulated. Use current official data, aircraft procedures and instructor guidance for actual operations.</span></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const app=$('app');
+const discord='https://discord.gg/aWuzemV4cB';
+const icons=[
+'M2 20h4M10 13v14M16 7v26M22 15v10M28 2v36M34 10v20M40 16v8M46 20h3',
+'M6 28v-9a17 17 0 0134 0v9M6 20h7v12H6zM40 20h-7v12h7zM40 29q0 9-15 9M21 38h4',
+'M2 9l13-6 15 6 14-6v28l-14 6-15-6-13 6zM15 3v28M30 9v28M8 22L23 13l15 7',
+'M11 29a8 8 0 010-16A13 13 0 0136 15a7 7 0 010 14zM16 34l-2 4M25 34l-2 4M34 34l-2 4',
+'M22 3L2 36h40zM22 14v9M22 29v1',
+'M23 2l3 3 1 10 17 8v4l-17-4-1 9 5 3v3l-8-2-8 2v-3l5-3-1-9-17 4v-4l17-8 1-10z',
+'M33 17a14 14 0 11-28 0 14 14 0 0128 0M30 28l11 10M13 17l4 4 8-9'];
+const modules={
+ blackbox:['The Black Box','A ridge disappears in rain. Hear the radio exchange, make the call and play your ending.','Audio case • 01'],
+ atc:['ATC Simulator','Listen, read back the call aloud and check the critical details.','6 radio calls'],
+ chart:['Sectional Chart Challenge','Read airspace boundaries, shelves and elevation symbols.','8 chart drills'],
+ weather:['METAR & TAF Trainer','Decode a report, then forecast what changes before arrival.','10 weather drills'],
+ emergency:['Emergency Simulator','Make decisions in sequence as the situation develops.','3 scenarios'],
+ aircraft:['Aircraft Recognition','Identify aircraft by their silhouettes and signature features.','6 silhouettes'],
+ preflight:['Spot the Preflight Defect','Tap the problem in each illustrated walkaround.','5 inspections']
+};
+const source={
+ chart:['FAA Aeronautical Chart Users’ Guide','https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/aero_guide/'],
+ weather:['Aviation Weather Center • Product guide','https://aviationweather.gov/help/data/'],
+ atc:['FAA AIM • Airport operations','https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_3.html'],
+ emergency:['FAA Airplane Flying Handbook • Ch. 18','https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/airplane_handbook'],
+ blackbox:['FAA Pilot’s Handbook • Decision-making','https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/phak'],
+ preflight:['FAA Airplane Flying Handbook • Ground operations','https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/airplane_handbook']
+};
+const aim="https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap6_section_3.html";
+function shuffle(a){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
+function showPage(html){
+ const old=app.querySelector('audio');if(old)old.pause();
+ app.innerHTML=html;window.scrollTo(0,0);
+ const title=app.querySelector('h1');title.tabIndex=-1;title.focus({preventScroll:true});
+}
+const btn=(label,action,cls='')=>'<button type="button" class="'+cls+'" data-do="'+action+'">'+label+'</button>';
+const ext=(label,url)=>'<a class="link" href="'+url+'" target="_blank" rel="noopener">'+label+' ↗</a>';
+const chat=()=>ext('Discuss on Discord',discord);
+function hub(){
+ showPage('<div class="lead"><div class="tag">The Holding Pattern • Practice room</div><h1>Flight Deck</h1><p>Pick a skill. Take the controls. See what you missed.</p></div><div class="grid">'+Object.entries(modules).map(([id,[title,desc,count]],i)=>'<a class="tile '+(!i?'feature':'')+'" href="#'+id+'"><div class="line"><svg aria-hidden="true" class="icon" viewBox="0 0 50 42" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[i]+'"/></svg><span class="tag">'+count+'</span></div><h2>'+title+'</h2><p>'+desc+'</p><b>'+(i?'Start':'Open case')+' →</b></a>').join('')+'</div>')
+}
+let mode,round,index,missed,locked,attempts;
+function frame(body){
+ const m=modules[mode];
+ showPage('<div class="stage"><div class="lead"><div class="tag">Flight Deck • '+m[2]+'</div><h1>'+m[0]+'</h1><p>'+m[1]+'</p></div><div class="panel">'+body+'</div>'+(source[mode]?'<div class="tools"><small>'+ext(...source[mode])+(mode==='emergency'?'<br>'+ext('FAA AIM • Emergency communications',aim):'')+'</small></div>':'')+'</div>')
+}
+function player(id,words){
+ return '<audio controls preload="metadata" src="flight-audio/'+id+'.mp3">Use the transcript below.</audio><div class="line">'+btn('↻ Replay','replay')+btn('0.8× speed','speed')+'</div><details><summary>Read transcript</summary><p>'+words+'</p></details>'
+}
+function black(choice){
+ if(choice===undefined)return frame('<div class="tag">Fictional reenactment • AI voices</div><h2>Eight miles back</h2><p>You’re VFR only. The valley narrows ahead. A suitable airport behind you is clear, the return route is open and there’s room to turn safely. Your passenger can see the highway home.</p>'+player('ridge','<b>Pilot</b> — Approach, November Five Two Echo. We still have the highway in sight. The ridge is disappearing.<br><b>Approach</b> — November Five Two Echo, visibility is dropping fast at the field. Say intentions.')+'<h2>What do you tell Approach?</h2><div class="stack">'+btn('Divert to Lakeview while the route is clear','turn')+btn('Follow the highway a little farther','press')+'</div><small>Choose an ending after listening or reading the transcript.</small>');
+ const turn=choice==='turn';
+ frame('<div class="tag">Fictional outcome • AI voices</div><h2>'+(turn?'The turn back':'The road vanishes')+'</h2>'+player(choice,turn?'Pilot — We’re turning back to Lakeview while we still have clear skies behind us. Five Two Echo.<br>Approach — Five Two Echo, roger. Lakeview is eight miles west.<br>Pilot — Lakeview in sight. We’re clear of the rain now. Thanks for the help, Five Two Echo.':'Pilot — We’re gonna keep going a little farther. We can still see the road. Five Two Echo.<br>Approach — Five Two Echo, the previous arrival went around.<br>Pilot — We’re in cloud. I’ve lost sight of the ground. Request immediate assistance.')+'<div class="explain"><strong>Case debrief</strong><p>'+(turn?'Turning while the route was open preserved a way out. The disappearing ridge mattered more than the road still visible below.':'Following the road cost the pilot a clear escape route. The chance to divert came while the turn was still possible in visual conditions. Never wait for loss of visual reference to seek help.')+'</p><p>What would have been your earliest cue to turn back?</p></div><div class="stack">'+btn('Hear the other ending',turn?'press':'turn','primary')+btn('Restart case','restart')+chat()+'</div>');
+ app.querySelector('audio').play().catch(()=>{});
+}
+const drills={};
+function q(label,visual,prompt,options,why,extra={}){
+ return {label,visual,prompt,options:options.split('|'),why,...extra}
+}
+drills.atc=[
+ ['Vectors','turn right heading two seven zero','Right heading 270|Left heading 270|Right heading 207','Read back both the direction and the three heading digits.'],
+ ['Departure','climb and maintain four thousand','Climb and maintain 4,000|Climb and maintain 14,000|Descend and maintain 4,000','The assigned altitude is four thousand feet. Include the climb instruction.'],
+ ['Departure runway','runway two seven, line up and wait','Runway 27, line up and wait|Runway 27, cleared for takeoff|Holding short of runway 27','Line up and wait authorizes entry and alignment only. A separate takeoff clearance is required.'],
+ ['Ground','hold short of runway one eight','Hold short of runway 18|Cross runway 18|Hold short of runway 08','Read back the hold-short instruction and runway number. Remain clear of the runway holding position.'],
+ ['Handoff','contact tower one one eight point three','Tower 118.3|Tower 118.03|Ground 118.3','Check both the facility and frequency. Ask for clarification before changing frequencies if unsure.'],
+ ['Final','runway zero niner, cleared to land','Runway 09, cleared to land|Runway 19, cleared to land|Runway 09, cleared for takeoff','Confirm the runway number and landing clearance. A runway mismatch should trigger a query.']
+].map(([label,call,choices,why],i)=>q(label,player('radio'+i,'November Five Two Echo, '+call+'.'),'Say your readback aloud. Which matches?',choices.split('|').map(s=>s+', November Five Two Echo').join('|'),why,{listen:true}));
+function svg(body,desc,bg='#091118'){
+ return '<svg class="drawing" viewBox="0 0 360 200" role="img" aria-label="'+desc+'" style="background:'+bg+'">'+body+'</svg>'
+}
+const mapbase='<g fill="none" stroke="#ccbf9e" stroke-width="1.4"><path d="M-10 50Q70 5 115 57T260 71T381 7M-12 63Q70 18 115 70T260 84T380 20M-12 86Q76 41 112 90T260 105T380 45M0 175L300 0M63 200L360 36"/><path d="M0 168Q67 90 109 156T240 160T360 135" stroke="#92c6d3" stroke-width="5"/><path stroke="#575b5240" d="M0 26H360M0 176H360M45 0V200M315 0V200"/></g>';
+function chart(body,desc){return svg(mapbase+body,desc,'#f8eed1')+'<small>Schematic excerpt • Not for navigation</small>'}
+const blue='#12589d',magenta='#a02a64';
+function ring(color,dash){return chart('<circle cx="180" cy="100" r="80" fill="none" stroke="'+color+'" stroke-width="4" stroke-dasharray="'+(dash?'12 6':'none')+'"/><g transform="rotate(-30 180 100)" stroke="'+color+'" stroke-width="5"><path d="M164 100h32M180 90v20"/></g>',(dash?'Dashed ':'Solid ')+(color===blue?'blue':'magenta')+' airspace boundary')}
+function shelf(floor,ceiling){return chart('<path d="M16 32L331 9L350 150L39 187Z" fill="none" stroke="'+blue+'" stroke-width="4"/><g font-family="Arial" font-size="40" font-weight="bold" fill="'+blue+'" text-anchor="middle"><text x="180" y="86">'+ceiling+'</text><path d="M128 99h104" stroke="'+blue+'" stroke-width="4"/><text x="180" y="140">'+floor+'</text></g>',ceiling+' over '+floor+' in solid blue sector')}
+drills.chart=[
+ q('Boundary',ring(blue,true),'Which airspace uses this dashed blue boundary?','Class D|Class C|Class B','Dashed blue marks Class D. Check the published operating hours.'),
+ q('Boundary',ring(magenta,false),'Which class uses this solid magenta airspace boundary?','Class C|Class D|Class E surface area','Solid magenta outlines Class C. Look for the floor and ceiling of each sector.'),
+ q('Boundary',ring(magenta,true),'What starts at the surface inside this dashed magenta line?','Class E|Class B|Class D','A dashed magenta boundary marks Class E extending to the surface.'),
+ q('Boundary',ring(blue,false),'Which class uses solid blue sector outlines?','Class B|Class D|Class G','Class B is shown with solid blue boundaries. Always check the actual vertical limits.'),
+ q('Shelf',shelf('35','100'),'Where does this shelf begin?','3,500 ft MSL|350 ft AGL|10,000 ft MSL','The bottom number is the floor, expressed in hundreds of feet MSL.'),
+ q('Shelf',shelf('SFC','70'),'What are the vertical limits?','Surface to 7,000 ft MSL|700 to 7,000 ft MSL|Surface to 700 ft AGL','SFC means surface. The upper number gives the ceiling in hundreds of feet MSL.'),
+ q('Maximum elevation',chart('<g fill="#12589d" font-family="Arial" font-weight="bold"><text x="138" y="128" font-size="80">6</text><text x="187" y="87" font-size="44">4</text></g>','Large six with a small raised four'),'How do you read this maximum elevation figure?','6,400 ft MSL|64 ft AGL|Minimum safe altitude of 6,400 ft','An MEF represents terrain and obstructions in a quadrangle. The raised digit denotes hundreds. It does not guarantee safe clearance.'),
+ q('Obstacle',chart('<g fill="#174679" font-family="Arial" font-size="29" font-weight="bold" text-anchor="middle"><path d="M159 95l21-64 21 64zm5-14h32M180 31V17" fill="none" stroke="#174679" stroke-width="4"/><text x="180" y="130">1840</text><text x="180" y="161">(420)</text></g>','Obstacle marked 1840 with 420 in parentheses'),'How tall is the obstruction above the ground?','420 ft AGL|1,840 ft AGL|1,420 ft AGL','The parenthetical number gives height above ground. The top is 1,840 ft MSL.')
+];
+const met='METAR KICT 121753Z 21014G24KT 5SM -RA SCT009 BKN018 OVC040 12/10 A2987';
+const taf='TAF KICT 121720Z 1218/1318 21012KT P6SM SCT035\nTEMPO 1219/1222 3SM TSRA BKN015CB\nFM130100 32008KT P6SM BKN050';
+drills.weather=[
+ ['What is the ceiling?','1,800 ft AGL|900 ft AGL|4,000 ft MSL','BKN018 is the lowest broken or overcast layer. Scattered clouds at 900 feet do not set the ceiling.'],
+ ['Decode the wind.','From 210° true at 14 kt, gusting 24|Toward 210° at 24 kt|From 210° magnetic at 14 kt','21014G24KT gives the direction the wind comes from, sustained speed and peak gust in knots.'],
+ ['When was this observation taken?','12th at 17:53 UTC|17th at 12:53 UTC|12th at 17:53 local','121753Z gives the day, hour and minute in UTC.'],
+ ['What do 12/10 and A2987 tell you?','12°C, dew point 10°C, 29.87 inHg|12°F, dew point 10°F, 29.87 inHg|12°C, dew point −10°C, 28.97 inHg','Temperatures are Celsius. A letter M would indicate a negative value. A2987 gives the altimeter setting in hundredths of an inch of mercury.'],
+ ['What weather is reported with the visibility?','5 statute miles in light rain|5 nautical miles in heavy rain|5 statute miles in drizzle','SM denotes statute miles. The minus sign means light intensity and RA means rain.'],
+ ['When is this forecast valid?','12th 18Z to 13th 18Z|12th 17:20Z to 13th 01Z|13th 01Z to 13th 18Z','1218/1318 is the valid period. The earlier 121720Z is the issue time.'],
+ ['At 20Z on the 12th, what temporary hazard is forecast?','Thunderstorms with rain and 3 SM visibility|Freezing drizzle|Steady clear skies','TEMPO 1219/1222 covers 19Z to 22Z. TSRA signals thunderstorms with rain and CB means cumulonimbus.'],
+ ['Which wind is forecast for 03Z on the 13th?','320° at 8 kt|210° at 12 kt|Variable at 3 kt','FM130100 starts a new set of prevailing conditions at 01Z on the 13th.'],
+ ['What does P6SM mean?','More than six statute miles|Exactly six statute miles|Six nautical miles','P means greater than. This forecast does not specify an exact distance beyond six statute miles.'],
+ ['What does TEMPO say about duration?','Each episode under an hour, together less than half the period|Continuous for three hours|Exactly a 50% chance','TEMPO describes temporary fluctuations, not a fixed probability or a continuous weather period.']
+].map(([prompt,options,why],i)=>q(i<5?'METAR • Observation':'TAF • Forecast','<code>'+(i<5?met:taf)+'</code><small>Fictional practice report • UTC</small>',prompt,options,why));
+const incidents=[
+ ['Sudden silence','Your single-engine trainer loses all power at cruise altitude in clear skies.',[
+ ['Airspeed is decaying. What takes priority?','Maintain control and establish the published glide speed|Start a long radio call first|Hold altitude by raising the nose','Holding altitude can cost the airspeed needed for control. Fly the airplane and use the applicable POH emergency procedure.'],
+ ['You have control. An unobstructed runway is comfortably within glide range. Your home field is beyond it.','Plan for the reachable runway|Stretch the glide to get home|Turn away from both fields to troubleshoot','Choose a suitable reachable landing area. Account for wind and turns. Do not let troubleshooting displace the landing plan.'],
+ ['You’re established toward the runway, talking to Approach and still without power. Workload permits a call.','Declare distress on the current frequency and state your plan|Wait for Approach to notice the descent|Leave the frequency without telling Approach','Tell ATC what happened, where you are and what you intend. Continue flying the landing plan and use your aircraft checklist as time permits.']
+ ]],
+ ['Lost above farmland','You are flying VFR in clear conditions. The GPS has failed, you cannot identify the town below and controlled airspace is nearby.',[
+ ['You have ample fuel and aircraft control. Your position is uncertain.','Stay in safe conditions, avoid uncertain airspace and seek help early|Descend low to read road signs|Continue toward the airspace on a guess','Stay clear of hazards. Use available navigation aids and request assistance before uncertainty turns into a crisis.'],
+ ['You reach Approach. What can help them locate you?','Last known position, time, heading and altitude|An invented position near a large town|Only the destination name','Supply accurate information, identify the aircraft, explain the navigation problem and request assistance.'],
+ ['An assigned heading would take you into cloud. You cannot accept it VFR.','Advise unable immediately and request a different heading|Enter the cloud because ATC suggested it|Stop responding and turn off the radio','Tell ATC why you cannot comply. Maintain safe conditions and coordinate an alternative.']
+ ]],
+ ['No answer on frequency','An immediate threat requires emergency assistance. The airplane is under control. You have a working radio and altitude-reporting transponder.',[
+ ['You are already talking to Center. Which opening conveys distress?','Mayday, Mayday, Mayday on the current frequency|A routine position report|Wait for a planned frequency change','Use the frequency in use when possible. State the aircraft ID, emergency, intentions, position and other useful details as workload permits.'],
+ ['Your calls go unanswered. You cannot establish immediate communications with an ATC facility.','Select 7700 with altitude reporting and try 121.5 MHz|Select the hijacking code|Switch the transponder off','When immediate contact cannot be established, use the emergency code and seek assistance. Guard may reach another station or aircraft.'],
+ ['A station answers and asks how long you can remain airborne. What fuel information is most useful?','Estimated fuel remaining in minutes|The tank capacity from the manual|Yesterday’s fuel receipt','Give fuel endurance in time, people on board and other requested details when able. Follow ATC instructions if able and clarify any conflict.']
+ ]]
+];
+function emergencyMenu(){
+ frame('<div class="tag">Choose an incident</div><div class="stack">'+incidents.map(([name,desc],i)=>btn(name+' →','case'+i)+'<p>'+desc+'</p>').join('')+'</div><small>Three decisions per case. Each step continues from the recommended response. No aircraft-specific checklist is simulated.</small>')
+}
+function incident(i){
+ const [name,desc,steps]=incidents[i];
+ start(steps.map(([p,o,w],n)=>q(name+' • Step '+(n+1),'<p>'+desc+'</p>',p,o,w)),false)
+}
+const silhouettes=[
+ ['Concorde','M180 4 Q184 14 185 38 C190 101 228 105 250 143 L251 157 L186 152 L180 196 L174 152 L109 157 L110 143 C132 105 170 101 175 38 Q176 13 180 4Z M139 144h19v22h-19z M202 144h19v22h-19z','A long needle nose, curved delta wing and no separate horizontal tail.'],
+ ['B-2 Spirit','M180 57L337 132L303 125L268 139L244 123L222 139L201 121L180 136L159 121L138 139L116 123L92 139L57 125L23 132Z','The flying wing has a wide, angular trailing edge and no conventional fuselage or tail.'],
+ ['P-38 Lightning','M48 82L113 66L124 64L124 37L129 22L135 37L137 62L173 60Q180 10 187 60L223 62L225 37L231 22L236 37L236 64L247 66L312 82L316 94L237 99L234 154L250 154V166H234L231 181L227 166H133L129 181L126 166H110V154H126L123 99L44 94Z M170 96L180 129L190 96Z M110 31h39v3h-39z M212 31h39v3h-39z','Two narrow tail booms join a common horizontal tail behind a short central cockpit pod.'],
+ ['C-130 Hercules','M180 8Q193 11 193 46V61L325 71V96L193 100L186 154L232 162V177H184L180 194L176 177H128V162L174 154L167 100L35 96V71L167 61V46Q167 11 180 8Z','Four propellers, a nearly straight wing and a conventional tail identify this transport among the choices.'],
+ ['Boeing 747','M180 4Q191 9 191 29V61L316 136L317 146L189 94L185 157L230 180V188L182 177L180 196L178 177L130 188V180L175 157L171 94L43 146L44 136L169 61V29Q169 9 180 4Z','A long body, swept wings, four underwing jet engines and a conventional tail distinguish this jet from the other choices.'],
+ ['A-10 Thunderbolt II','M180 6Q190 12 190 46V62L309 66L314 73V92L188 97L185 161L235 161V178H182L180 190L178 178H125V161H175L172 97L46 92V73L51 66L170 62V46Q170 12 180 6Z M131 148h6v42h-6z M223 148h6v42h-6z M168 124H192V139H168Z','Look for straight wings, two large rear-mounted engines and twin fins at the ends of the tailplane.']
+];
+function plane(i){
+ let extras='';
+ if(i===3)for(const x of [82,136,224,278])extras+='<path d="M'+(x-6)+' 46h12v35h-12z M'+(x-20)+' 44h40v3h-40z"/>';
+ if(i===4)for(const x of [94,137,223,266])extras+='<rect rx="4" width="13" height="30" x="'+(x-6.5)+'" y="'+(Math.abs(x-180)>60?91:66)+'"/>';
+ if(i===5)for(const x of [146,193])extras+='<rect x="'+x+'" y="108" width="21" height="39" rx="5"/>';
+ return svg('<g stroke="#28414c" fill="none"><circle cx="180" cy="100" r="85"/><circle cx="180" cy="100" r="60"/><path stroke-dasharray="5 5" d="M0 100H360M180 0V200"/></g><g fill="#edf6fa"><path d="'+silhouettes[i][1]+'"/>'+extras+'</g>','Top view of aircraft '+(i+1))
+}
+drills.aircraft=silhouettes.map(([name,path,detail],i)=>q('Top view',plane(i),'Which aircraft fits this silhouette?',[name,...shuffle(silhouettes.map(v=>v[0]).filter(s=>s!==name)).slice(0,3)].join('|'),detail));
+const metal='<defs><linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fdfefe"/><stop offset=".5" stop-color="#aebeca"/><stop offset="1" stop-color="#627581"/></linearGradient></defs>';
+const skin='<path fill="url(#metal)" d="M0 0H360V200H0Z"/><path stroke="#465464" d="M32 0V200M326 0V200M0 30H360"/>'+[43,314].map(x=>Array.from({length:6},(_,i)=>'<circle fill="#5b6b72" cx="'+x+'" cy="'+(16+i*33)+'" r="2"/>').join('')).join('');
+const wheel='<path fill="url(#metal)" d="M161 0h38v80h-38z"/><circle cx="180" cy="112" r="77" fill="#171b20" stroke="#0a0a0a" stroke-width="4"/><circle cx="180" cy="112" r="62" stroke="#34393f" fill="none" stroke-width="8"/><circle cx="180" cy="112" r="39" fill="url(#metal)" stroke="#576068" stroke-width="3"/><circle cx="180" cy="112" r="19" fill="#3b474c"/>'+[0,60,120,180,240,300].map(a=>'<circle transform="rotate('+a+' 180 112)" cx="180" cy="81" r="4" fill="#324450"/>').join('');
+const inspections=[
+ ['Under the wing','<path fill="url(#metal)" d="M0 0H360V36L100 62H0Z"/><path fill="#818f9e" d="M151 52l38-4 38 76h-23z"/><rect x="77" y="112" width="155" height="19" rx="6" fill="url(#metal)"/><rect x="65" y="108" width="66" height="27" rx="6" fill="#dd2836"/><path d="M110 133l13 48 14-5-18-43" fill="#e63232"/>',[61,101,78,82],'Check the forward end of the airspeed sensing tube.','Pitot cover still fitted|Wing seam|Mounting strut','The red sleeve covers the pitot inlet. Remove the cover per checklist and inspect the opening before flight. Never blow into the tube.'],
+ ['Left main tire',wheel+'<path d="M224 69l9 2 13 22-8 12-17-19Z" fill="#5c4836"/><path d="M225 74l15 22m-11-22 14 19m-20-14 13 20" stroke="#f7dbb7" stroke-width="2"/>',[212,58,48,56],'Look for light-colored fibers in the rubber.','Exposed cord on tire|Axle center|Upper strut','The sidewall is damaged and cord is visible. Stop the preflight and have qualified maintenance evaluate the tire before flight.'],
+ ['Fuselage pressure port',skin+'<circle cx="121" cy="107" r="31" fill="#b1bdc6" stroke="#556470"/><circle cx="121" cy="107" r="4"/><text x="87" y="63" fill="#152631" font-size="13">STATIC</text><path fill="#e0bb69" opacity=".93" d="M78 85L163 96L157 130L72 119Z"/><path fill="#ffecba" d="M157 130l6-34-17 17Z"/><path stroke="#27313e" d="M224 60h73v91h-73Z" fill="none"/>',[66,71,112,71],'Inspect the opening beneath the STATIC label.','Tape over the static port|Access door|Rivet row','Tape blocks the port and can corrupt pressure instrument readings. Resolve the obstruction and verify the system using approved guidance before flight.'],
+ ['Nose gear',wheel+'<path d="M180 112l105 32 73 46M180 112l88 54 17-22M271 150l64 41" fill="none" stroke="#eaa829" stroke-width="10"/><path d="M180 112L281 155" stroke="#a3681c" stroke-width="2"/>',[170,102,190,98],'Follow the yellow hardware away from the axle.','Towbar attached|Wheel bolts|Strut finish','Remove and stow the towbar before starting the engine. Verify the area around the airplane is clear using the aircraft checklist.'],
+ ['Wing fuel filler',skin+'<ellipse cx="221" cy="126" rx="52" ry="36" fill="#687883"/><ellipse cx="221" cy="126" rx="39" ry="26" fill="#1e2d36"/><path d="M210 105Q185 42 114 95" fill="none" stroke="#3c4346" stroke-width="3"/><ellipse cx="107" cy="100" rx="42" ry="28" fill="#2b4756"/><ellipse cx="107" cy="94" rx="42" ry="28" fill="url(#metal)"/><rect x="82" y="88" width="50" height="10" rx="4" fill="#485764"/>',[162,81,116,90],'Check whether the filler opening is sealed.','Open fuel filler|Rivets|Panel seam','The cap is resting beside the open filler. Check for contamination, verify fuel and secure the cap according to the aircraft checklist.',[60,61,96,78]]
+];
+function inspection(i,marked=false){
+ const [name,d,bounds,hint,opts,why,second]=inspections[i];
+ let overlay='';
+ if(marked){const [x,y,w,h]=bounds;overlay='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="9" fill="#ff211c12" stroke="#ff4027" stroke-width="4" stroke-dasharray="7 3"/>'}
+ return svg(metal+d+overlay,name+' inspection. A text alternative is available below.','#374856').replace('class="drawing"','class="drawing hot" id="inspection"')
+}
+drills.preflight=inspections.map(([name,body,bounds,hint,opts,why,second],i)=>q(name,inspection(i),'Tap the item that needs attention before flight.',opts,why,{diagram:i,bounds,second,hint}));
+let current,order;
+function start(items,random=true){
+ round=random?shuffle(items):items.slice();index=0;missed=[];ask()
+}
+function ask(){
+ current=round[index];locked=false;attempts=0;
+ order=shuffle(current.options.map((_,i)=>i));
+ const list='<div class="stack">'+order.map((n,i)=>btn('<b>'+String.fromCharCode(65+i)+'</b><span>'+current.options[n]+'</span>','answer'+n,'answer')).join('')+'</div>';
+ let inputs=list;
+ if(mode==='preflight')inputs='<details id="hint"><summary>Show hint</summary><p>'+current.hint+'</p></details><details id="alt"><summary>Choose by description</summary>'+list+'</details>';
+ if(mode==='atc')inputs=btn('Check my readback','reveal','primary')+'<div id="answers" hidden>'+list+'</div>';
+ frame('<div class="line"><span class="tag">'+current.label+'</span><small>'+(index+1)+' / '+round.length+'</small></div><progress aria-label="Current exercise" max="'+round.length+'" value="'+(index+1)+'"></progress>'+current.visual+'<h2>'+current.prompt+'</h2>'+inputs+'<div id="result" tabindex="-1" aria-live="polite"></div>'+(mode==='atc'?'<small>Simulated calls for N52E. Use the player or transcript. No microphone or recording.</small>':''));
+ if(mode==='preflight')$('inspection').onclick=e=>{
+  if(locked)return;
+  const view=e.currentTarget.getBoundingClientRect();
+  const x=(e.clientX-view.left)*360/view.width,y=(e.clientY-view.top)*200/view.height;
+  const hit=([l,t,w,h])=>x>=l&&x<=l+w&&y>=t&&y<=t+h;
+  if(hit(current.bounds)||(current.second&&hit(current.second)))grade(0);
+  else{attempts++;$('result').textContent='Look again. Try the hint or choose by description.'}
+ }
+}
+function grade(n){
+ if(locked)return;locked=true;
+ const correct=n===0;
+ if(!correct||attempts)missed.push(current);
+ app.querySelectorAll('.answer').forEach(b=>{
+  b.disabled=true;
+  if(b.dataset.do==='answer0')b.classList.add('right');
+  else if(b.dataset.do==='answer'+n)b.classList.add('wrong')
+ });
+ if(mode==='preflight')$('inspection').outerHTML=inspection(current.diagram,true);
+ const last=index===round.length-1;
+ $('result').innerHTML='<div class="explain '+(correct?'ok':'')+'"><strong>'+(correct?(attempts?'Found it':'Correct'):'Review')+' • '+current.options[0]+'</strong><p>'+current.why+'</p></div><div class="stack">'+btn(last?'See results':'Continue →','next','primary')+'</div>';
+ $('result').focus({preventScroll:true});$('result').scrollIntoView({block:'nearest'})
+}
+function finish(){
+ const total=round.length;
+ frame('<span class="tag">Session complete</span><h2>'+(total-missed.length)+' of '+total+' on the first try</h2><p>'+(missed.length?'Review these before your next round.':'You got every item on the first try.')+'</p>'+missed.map(a=>'<details class="review"><summary>'+a.label+' • '+a.prompt+'</summary>'+a.visual.replace('id="inspection"','')+'<p><b>'+a.options[0]+'</b></p><p>'+a.why+'</p></details>').join('')+
+ '<div class="stack">'+(missed.length&&mode!=='emergency'?btn('Practice missed items','retry','primary'):'')+(mode==='emergency'?btn('Replay this incident','retryCase'):'')+btn(mode==='emergency'?'Choose another incident':'New round','restart')+'<a href="#" class="button">All activities</a>'+chat()+'</div>')
+}
+function route(){
+ mode=location.hash.slice(1);
+ const known=Object.hasOwn(modules,mode);
+ $('back').href=known?'#':'index.html#resources';$('back').textContent=known?'‹ Flight Deck':'‹ Resources';
+ document.title=(known?modules[mode][0]:'Flight Deck')+' • The Holding Pattern';
+ if(!known)return hub();
+ if(mode==='blackbox')return black();
+ if(mode==='emergency')return emergencyMenu();
+ start(drills[mode])
+}
+app.addEventListener('click',e=>{
+ const button=e.target.closest('button[data-do]');if(!button)return;
+ const cmd=button.dataset.do;
+ if(cmd==='replay'||cmd==='speed'){
+  const a=app.querySelector('audio');
+  if(cmd==='speed'){a.playbackRate=a.playbackRate===1 ? 0.8 : 1;button.textContent=a.playbackRate===1?'0.8× speed':'1× speed'}
+  else{a.currentTime=0;a.play().catch(()=>{app.querySelector('details').open=true})}
+ }else if(cmd==='reveal'){$('answers').hidden=false;button.hidden=true;button.style.display='none';$('answers').querySelector('button').focus()}
+ else if(cmd.startsWith('answer'))grade(Number(cmd.slice(6)));
+ else if(cmd.startsWith('case'))incident(Number(cmd.slice(4)));
+ else if(cmd==='turn'||cmd==='press')black(cmd);
+ else if(cmd==='restart')route();
+ else if(cmd==='retry')start(missed);
+ else if(cmd==='retryCase')start(round,false);
+ else if(cmd==='next'&&locked){if(++index<round.length)ask();else finish()}
+});
+window.addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>

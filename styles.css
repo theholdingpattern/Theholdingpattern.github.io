@@ -660,3 +660,8 @@ header nav,.actions .pill,.join,form button {
 }
 
 
+
+header nav a { white-space: nowrap; }
+@media(min-width:800px){header nav{left:10.8rem;width:18.25rem}}
+@media(max-width:470px){header nav{font-size:clamp(13px,3.6vw,16px)}}
+@media(max-width:370px){header nav{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:15px}header nav a{padding:12px 0}}
