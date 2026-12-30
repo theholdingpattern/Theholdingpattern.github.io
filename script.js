@@ -1,5 +1,7 @@
 const email='TheHoldingPattern@Outlook.com';
 const instagram='https://www.instagram.com/knotyourcfi/';
+const tiktok='https://www.tiktok.com/@theholdingpattern';
+const discordInvite = ''; // Add the Discord invite URL when available.
 const books='https://www.faa.gov/regulations_policies/handbooks_manuals/aviation';
 const acs='https://www.faa.gov/training_testing/testing/acs';
 const pages={
@@ -9,10 +11,10 @@ const pages={
  planning:['Flight Planning','Pick two airports. Ask your student to compare two routes, brief the weather, and explain which conditions would make them delay or divert.',{'Aviation Weather Center':'https://aviationweather.gov/','Lesson library':'#lesson-library'}],
  systems:['Aircraft Systems','Use the electrical diagram in your airplane’s operating handbook. Have the student trace the power supply to the radios and explain how they would recognize a charging problem.',{'FAA aviation handbooks':books,'Lesson library':'#lesson-library'}],
  tools:['Instructor References','Pair the teaching methods in the Aviation Instructor’s Handbook with the applicable Airman Certification Standards.',{'FAA handbook library':books,'Airman Certification Standards':acs}],
- stories:['Pilot Lifestyle','Find our short aviation stories on Instagram, or tell us about a flight that changed the way you fly.',{'Aviation Shorts':instagram,'Share your story':'#share'}],
+ stories:['Pilot Lifestyle','Find our short aviation stories on Instagram and TikTok, or tell us about a flight that changed the way you fly.',{'Aviation Shorts':instagram,'TikTok':tiktok,'Share your story':'#share','Discord':discordInvite}],
  share:['Share Your Story','What happened, what did you learn, and what would you tell another pilot? Leave out personal details you want to keep private.',{'Email your story':'mailto:'+email+'?subject=My%20aviation%20story'}],
  about:['The Holding Pattern','Good instruction doesn’t just give someone an answer. It helps them understand how to find it. We bring pilots and instructors together through practical lessons and stories from the cockpit.',{'Explore aviation resources':'#resources','Meet the community':'#community'}],
- contact:['Let’s Connect','Have a question, an idea, or just want to talk aviation? We’d love to hear from you.',{'Email':'mailto:'+email,'Instagram':instagram,'Share your story':'#share'}]
+ contact:['Let’s Connect','Have a question, an idea, or just want to talk aviation? We’d love to hear from you.',{'Email':'mailto:'+email,'Instagram':instagram,'TikTok':tiktok,'Share your story':'#share','Discord':discordInvite}]
 };
 
 pages.community = pages.contact;
@@ -28,7 +30,13 @@ function display([title, description, links]) {
   for (const [label, href] of Object.entries(links)) {
     const link = document.createElement('a');
     link.textContent = label;
-    link.href = href;
+    if (href) link.href = href;
+    else {
+      link.setAttribute('aria-disabled', 'true');
+      link.title = 'Coming soon';
+      link.style.color = '#bababa';
+      link.style.cursor = 'default';
+    }
     box.appendChild(link);
   }
   if (!panel.hasAttribute('open')) {
