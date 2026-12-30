@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pilot Toolbox &amp; Mock Checkride | The Holding Pattern</title>
+<style>
+@font-face{font-family:Barlow;src:url(barlow-700-normal.woff);font-weight:700;font-display:swap}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fafafa;background:linear-gradient(180deg,#06030388,#070707 550px),url(lounge.png) 70% top/ max(100%,970px) auto no-repeat,#070707;font:16px/1.5 Arial,sans-serif}
+main{width:min(700px,93%);margin:auto;padding:24px 0 52px}a{color:inherit;text-underline-offset:4px}header,nav,.row{display:flex;gap:10px;align-items:center;justify-content:space-between}header{background:#090707db;border-radius:12px;padding:10px 15px}header a{text-decoration:none;font:700 18px Barlow,Arial}header small{font-size:14px}nav{margin:36px 0 12px;padding:5px;background:#0c0b0bec;border:1px solid #ffffff42;border-radius:30px}nav a{flex:1;text-decoration:none;text-align:center;font:700 clamp(15px,4vw,18px) Barlow,Arial;border-radius:26px;padding:13px 0}nav [aria-current],button.primary{background:#cf0913;color:white;border-color:#fa4244}
+article{padding:clamp(16px,5vw,36px);background:linear-gradient(145deg,#251718fa,#0e0d0d 52%);border:1px solid #673337;border-radius:20px;box-shadow:0 18px 48px #0007}h1,h2,h3{font-family:Barlow,Arial;line-height:1.1;margin:10px 0 16px}h1{font-size:clamp(30px,7vw,46px)}h2{font-size:clamp(23px,5vw,30px)}h3{font-size:21px}p{color:#ddd;margin:0 0 18px}.eyebrow{color:#ff7779;font:700 13px Barlow,Arial;letter-spacing:2px;text-transform:uppercase}button,input,select{font:inherit;color:white;border:1px solid #716768;background:#161414;border-radius:10px;min-height:48px;padding:10px 12px}button{cursor:pointer;font:700 17px Barlow,Arial}button:hover,select:hover{border-color:#ff6067}button.primary{padding:12px 20px}button:focus-visible,a:focus-visible,input:focus,select:focus{outline:2px solid white;outline-offset:3px}input,select{width:100%;min-width:0;margin-top:6px}label{font:700 16px Barlow,Arial;min-width:0}form,.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0}form button{grid-column:1/-1}.result{display:block;border:1px solid #553536;padding:18px;background:#070606;border-radius:14px;margin:16px 0;overflow-wrap:anywhere}.result:empty{display:none}.result p:last-child{margin:0}.result b{display:block;font:700 26px Barlow,Arial}.result small{color:#ccc}.muted,footer{font-size:14px;color:#c5bdbd;margin:16px 0}footer{background:#080808df;padding:12px;border-radius:10px}progress{width:100%;accent-color:#ff2929;display:block;height:8px;margin:18px 0 26px}details{padding:12px 0;border-top:1px solid #ffffff30}summary{cursor:pointer;font-weight:bold}details p{margin:12px 0}.row{flex-wrap:wrap}.row button{flex:1}#prompt{outline:none} @media(max-width:470px){form,.grid{grid-template-columns:1fr;gap:12px}nav{margin-top:21px}.row button{min-width:110px}header a{font-size:16px}}
+</style>
+<main>
+<header><a href="index.html">✈ &nbsp; The Holding Pattern</a><a href="index.html#resources"><small>‹ Resources</small></a></header>
+<nav aria-label="Practice tools"><a href="#toolbox">Pilot Toolbox</a><a href="#checkride">Mock Checkride</a></nav>
+<article id="toolbox">
+<div class="eyebrow">Flight planning practice</div><h1>Pilot Toolbox</h1>
+<label>Calculator<select id="choice"><option value="wind">Crosswind &amp; headwind</option><option value="density">Density altitude</option><option value="fuel">Fuel required</option></select></label>
+<p class="muted" id="tip"></p>
+<form id="calc"></form><output class="result" id="out" aria-live="polite"></output>
+<div id="method" class="muted"></div>
+</article>
+<article id="checkride" hidden>
+<div class="eyebrow">Private pilot • Airplane • U.S.</div><h1>Mock Checkride</h1>
+<div id="exam" aria-live="polite">Loading practice questions…</div>
+</article>
+<footer>For ground study only. Use current FAA guidance, weather and your aircraft’s approved flight manual for actual flight planning. Practice results are self-assessed.<br><a href="https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/phak" target="_blank" rel="noopener">FAA Pilot’s Handbook of Aeronautical Knowledge ↗</a></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function route(){
+ const mock=location.hash==='#checkride';
+ $('toolbox').hidden=mock;$('checkride').hidden=!mock;
+ document.querySelectorAll('nav a').forEach(a=>{if(a.hash===(mock?'#checkride':'#toolbox'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ window.scrollTo(0,0)
+}
+window.addEventListener('hashchange',route);route();
+const specs={
+ wind:[[['Runway heading (°)',0,360,270],['Wind from (°)',0,360,300],['Wind speed (kt)',0,250,18]],'Use degrees, not the runway number. Use the same north reference for both directions. For gusts, run the calculation again at peak speed.','Steady wind only. The crosswind uses the sine of the relative angle and the headwind uses its cosine. Check your aircraft limits and personal minimums.'],
+ density:[[['Pressure altitude (ft)',-2000,20000,5000],['Outside air temp (°C)',-60,60,30]],'Use pressure altitude, the altitude indicated with 29.92 inHg set. Enter a minus sign for temperatures below zero.','Rough estimate only. Standard temperature is approximated by 15°C minus 2°C per 1,000 ft. Add 120 ft per degree above standard, subtract below. Humidity is excluded. Accuracy decreases at temperature extremes.'],
+};
+function calculate(type,[a,b,c,d]){
+ if(type==='wind'){
+ const r=(b-a)*Math.PI/180,x=c*Math.sin(r),h=c*Math.cos(r);
+ return [['Crosswind'+(Math.abs(x)<.05?'':x>0?' from right':' from left'),Math.abs(x).toFixed(1)+' kt'],[h<-.05?'Tailwind':'Headwind',Math.abs(h).toFixed(1)+' kt']]
+ }
+ if(type==='density'){
+ const isa=15-a*.002;
+ return [['Estimated density altitude',Math.round((a+120*(b-isa))/10)*10+' ft'],['Standard temperature',isa.toFixed(1)+' °C']]
+ }
+}
+const form=$('calc'),choice=$('choice');
+specs.fuel=[[['Normal cruise (US gal/hr)',0.01,5000,9],['Cruise time to destination (min)',1,1440,90],['Other trip fuel (US gal)',0,50000,2],['Usable fuel on board (US gal)',0,50000,24]],
+'U.S. Part 91 airplanes only. Enter usable fuel before taxi. Use winds and forecast weather for the trip to the first intended landing. Include taxi, climb, descent and approach in other trip fuel without double counting. Exclude reserve and alternate fuel.',
+'VFR day 30 min • VFR night 45 min • IFR day or night 45 min at normal cruise. Night runs from the end of evening civil twilight to the beginning of morning civil twilight. This estimate cannot verify the flight conditions, alternate suitability, tank capacity or legal compliance. Allow a safety margin. <br><a href="https://www.law.cornell.edu/cfr/text/14/91.151" target="_blank" rel="noopener">§ 91.151 VFR</a> · <a href="https://www.law.cornell.edu/cfr/text/14/91.167" target="_blank" rel="noopener">§ 91.167 IFR</a> · <a href="https://www.law.cornell.edu/cfr/text/14/91.169" target="_blank" rel="noopener">§ 91.169 Alternates</a>'];
+function fuelCheck(rule,period,[rate,time,other,onboard],alternate){
+ if(!['IFR','VFR'].includes(rule)||!['Day','Night'].includes(period)||!(rate>0&&time>0&&other>=0&&onboard>=0&&alternate>=0))throw Error('Missing inputs');
+ const mins=rule==='IFR'||period==='Night'?45:30;
+ const trip=rate*time/60+other, reserve=rate*mins/60, need=trip+alternate+reserve;
+ // Compare before rounding display values. Ignore floating-point noise at equality.
+ const delta=onboard-need, short=delta < -1e-9, exact=Math.abs(delta)<=1e-9;
+ const gal=n=>(Math.ceil(n*100-1e-8)/100).toFixed(2)+' US gal';
+ if(!short&&!exact&&delta<0.01)detail='Less than 0.01 US gal above minimum.';
+ const remaining=onboard-trip-alternate;
+ let status=short?'⚠ Below minimum reserve':exact?'At minimum • no extra margin':'Above calculated minimum';
+ let detail=short?'Short by '+gal(-delta)+'. Revise the fuel plan.':exact?'No buffer above the required reserve.':(Math.floor(delta*100+1e-8)/100).toFixed(2)+' US gal above minimum.';
+ const items=[['Minimum usable fuel before taxi',gal(need)],['Trip including taxi',gal(trip)]];
+ if(rule==='IFR')items.push(['Destination to alternate',alternate?gal(alternate):'Exception selected']);
+ items.push([period+' '+rule+' reserve • '+mins+' min',gal(reserve)],['Estimated reserve available',remaining< -1e-9?'Insufficient route fuel':Math.floor(Math.max(0,remaining)*60/rate+1e-8)+' min']);
+ return {status,detail,short,exact,items,mins}
+}
+function numeric([name,min,max,eg]){
+ return '<label>'+name+'<input type="number" required step="any" min="'+min+'" max="'+max+'" placeholder="e.g. '+eg+'"></label>'
+}
+function fields(){
+ const [list,tip,method]=specs[choice.value];
+ $('tip').textContent=tip;$('method').innerHTML=method;$('out').textContent='';
+ const fuel=choice.value==='fuel';
+ form.innerHTML=(fuel?'<label>Flight rules<select id="rules" required><option value="">Select rules</option><option>VFR</option><option>IFR</option></select></label><label>Time of flight<select id="period" required><option value="">Select time</option><option>Day</option><option>Night</option></select></label>':'')+list.map(numeric).join('')+(fuel?'<div id="alternate" style="grid-column:1/-1" hidden></div>':'')+'<button class="primary">'+(fuel?'Check fuel reserve':'Calculate')+'</button>';
+ if(fuel)$('rules').onchange=()=>{
+  const box=$('alternate');
+  box.hidden=$('rules').value!=='IFR';
+  box.innerHTML=box.hidden?'':'<label>Alternate fuel plan<select id="plan" required><option value="">Select alternate status</option><option value="include">Include alternate fuel</option><option value="exempt">I verified the § 91.167(b) exception</option></select></label><p class="muted">Include the alternate unless the destination has a qualifying instrument approach and reports or forecasts indicate a ceiling at least 2,000 ft above airport elevation and visibility at least 3 SM throughout 1 hour before to 1 hour after ETA. If unsure, verify before relying on this estimate.</p><div id="leg"></div>';
+  if(!box.hidden)$('plan').onchange=()=>{$('leg').innerHTML=$('plan').value==='include'?numeric(['Destination to alternate (US gal)',0.01,50000,5])+'<p class="muted">Include missed approach, climb, routing and approach to the alternate. Exclude the 45-minute reserve.</p>':''}
+ }
+}
+choice.onchange=fields;fields();
+form.oninput=form.onchange=()=>{$('out').textContent=''};
+form.onsubmit=e=>{
+ e.preventDefault();
+ const values=Array.from(form.querySelectorAll('input'),el=>el.valueAsNumber);
+ if(!form.reportValidity()||!values.every(Number.isFinite))return;
+ let rows,notice='';
+ if(choice.value==='fuel'){
+  const alt=$('rules').value==='IFR'&&$('plan').value==='include'?values[4]:0;
+  const f=fuelCheck($('rules').value,$('period').value,values,alt);
+  notice='<p role="alert"><b style="color:'+(f.short?'#ff7779':f.exact?'#ffd077':'#8bdec0')+'">'+f.status+'</b>'+f.detail+'</p>';
+  rows=f.items;
+ }else rows=calculate(choice.value,values);
+ $('out').innerHTML=notice+rows.map(([k,v])=>'<p><small>'+k+'</small><b>'+v+'</b></p>').join('');
+ $('out').scrollIntoView({block:'nearest'})
+};
+</script>
+<script type="text/plain" id="backup">
+# Private pilot • Airplane • US
+# Add one line per question. Use four fields separated by vertical bars.
+# Topic | Question | Answer | FAA handbook chapter number or regulation number
+# Use a unique question. Save as plain text and upload questions.txt to GitHub.
+Flight planning | You're planning a daytime VFR airplane trip. What fuel must you have at departure under Part 91? | Account for wind and forecast weather. Carry enough to reach the first intended landing point and fly at least 30 more minutes at normal cruise. Explain what extra margin you would choose. | 91.151
+Flight planning | Sunset is behind you and you're planning a night VFR flight. What changes about the airplane fuel reserve? | After allowing for wind and forecast weather, plan to reach the first intended landing point with at least 45 minutes of fuel at normal cruise remaining. | 91.151
+Flight planning | Your route takes you away from the airport. What information do you need before you go? | Review all available flight information, including weather reports and forecasts, fuel, alternatives, known ATC delays, runway lengths and applicable takeoff and landing performance data. | 91.103
+Flight planning | A 120 NM leg was planned at 120 kt groundspeed. You now expect 90 kt. How much more fuel at 9 gallons per hour? | Time increases from 60 to 80 minutes. The extra third of an hour costs 3 gallons. Recheck usable fuel and reserve assumptions. | 16
+Flight planning | Your passenger needs to arrive on time and clouds are lowering. Which part of PAVE is most obvious? | External pressure. Explain how you would set a diversion point and agree on a backup plan with the passenger. Also evaluate the pilot, aircraft and environment. | 2
+Airspace | You're approaching an operating Class D tower under VFR. When can you enter the airspace? | Unless otherwise authorized, establish two-way radio communication with the facility providing air traffic services before entry and maintain it while inside. Comply with any instructions to remain outside. | 91.129
+Airspace | Approach acknowledges your call sign near Class B. Can you enter on that basis alone? | No. You need an ATC clearance to enter Class B. Verify the clearance and comply with any restrictions. | 91.131
+Airspace | In Class E at 6,500 feet MSL, what are the basic VFR visibility and cloud clearances? | At least 3 statute miles of flight visibility, 500 feet below, 1,000 feet above and 2,000 feet horizontally from clouds. | 91.155
+Airspace | You're flying basic VFR in Class B. What visibility and cloud clearance apply? | At least 3 statute miles of flight visibility and clear of clouds. Entry clearance is a separate requirement. | 91.155
+Airspace | In Class E at 11,500 feet MSL, how much visibility and cloud clearance does basic VFR require? | At least 5 statute miles of flight visibility, 1,000 feet above and below clouds and 1 statute mile horizontally. | 91.155
+Systems | In a conventional pitot-static system, which instruments rely on static pressure? | The altimeter, vertical speed indicator and airspeed indicator. The airspeed indicator also needs pitot pressure. | 8
+Systems | What happens to the indicated altitude if the static source becomes completely blocked during a climb? | With pressure trapped in the instrument case and no alternate source selected, the altimeter stays at the altitude where blockage occurred. | 8
+Systems | A conventional pitot inlet is blocked but its drain stays open. What happens to indicated airspeed? | Pitot pressure vents through the drain and approaches ambient pressure. Indicated airspeed drops toward zero if the static source is clear. | 8
+Systems | Why can a conventional magneto-equipped engine keep running after an alternator failure? | Engine-driven magnetos supply their own ignition energy. Battery-powered equipment has limited endurance. Identify any electrically dependent systems on your airplane and use its checklist. | 7
+Systems | Why can carburetor ice form even when the outside temperature is above freezing? | Fuel vaporization and the pressure drop in the venturi can cool moist air below freezing inside the carburetor. Explain the symptoms and your airplane’s published response. | 7
+Performance | Why might a hot afternoon at a mountain airport change your takeoff decision? | Higher density altitude means thinner air. Expect a longer takeoff roll and reduced climb performance. Check the actual airplane’s charts against runway and obstacle requirements. | 11
+Performance | Can the wing stall above the published stall speed? | Yes. A stall occurs at the critical angle of attack. Increased load factor can bring the wing to that angle at a higher speed. | 5
+Performance | What happens to stall speed in a coordinated 60-degree bank while holding altitude? | In a steady level turn the load factor is 2 G. Stall speed increases by the square root of two, about 41 percent, for the same weight and configuration. | 5
+Performance | Your airplane is under maximum weight. Why could the loading still be unacceptable? | The center of gravity can be outside limits. Check the loading envelope at departure and after fuel burn, plus baggage and station limits. | 10
+Performance | How does an aft center of gravity affect longitudinal stability? | As the center of gravity moves aft, longitudinal stability generally decreases. Pitch recovery may become more difficult. Stay within the approved envelope. | 10
+</script>
+<script>
+const exam=$('exam'),storeKey='thp.oral.v1';
+const escapeHTML=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+function parseBank(raw){
+ const found=new Set();
+ return raw.split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith('#')).map(s=>s.split('|').map(x=>x.trim())).filter(row=>{
+ if(row.length!==4||row.some(x=>!x)||!/^([1-9]|1[0-7]|91\.\d+)$/.test(row[3])||found.has(row[1]))return false;
+ found.add(row[1]);return true
+ })
+}
+function draw(bank,seen,count){
+ const picks=[];
+ for(let i=0;i<Math.min(count,bank.length);i++){
+  let pool=bank.filter(q=>!seen.has(q[1])&&!picks.includes(q));
+  if(!pool.length){seen.clear();pool=bank.filter(q=>!picks.includes(q))}
+  const q=pool[Math.floor(Math.random()*pool.length)];
+  picks.push(q);seen.add(q[1])
+ }
+ return picks
+}
+let bank,round,index,missed,seen=new Set(),persistent=true;
+try{seen=new Set(JSON.parse(localStorage.getItem(storeKey)||'[]'));localStorage.setItem(storeKey,JSON.stringify([...seen]))}catch{persistent=false}
+function start(){
+ round=draw(bank,seen,5);
+ try{localStorage.setItem(storeKey,JSON.stringify([...seen]))}catch{persistent=false}
+ begin(round)
+}
+function begin(set){round=set;index=0;missed=[];ask()}
+function answer(q){
+ const reg=q[3].includes('.');
+ const link=reg?'https://www.law.cornell.edu/cfr/text/14/'+q[3]:'https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/phak';
+ return '<p>'+escapeHTML(q[2])+'</p><a href="'+link+'" target="_blank" rel="noopener">'+(reg?'14 CFR § '+q[3]:'FAA PHAK • Chapter '+q[3])+' ↗</a>'
+}
+function ask(){
+ const q=round[index];
+ exam.innerHTML='<div class="row"><span class="eyebrow">'+escapeHTML(q[0])+'</span><span>'+(index+1)+' / '+round.length+'</span></div><progress aria-label="Question" max="'+round.length+'" value="'+(index+1)+'"></progress><h2 tabindex="-1" id="prompt">'+escapeHTML(q[1])+'</h2><p>Answer aloud, then check your reasoning.</p><div id="reveal"><button class="primary" id="show">Show sample answer</button></div>';
+ $('prompt').focus();
+ $('show').onclick=()=>{
+ $('reveal').innerHTML='<div class="result">'+answer(q)+'</div><p>How did you do?</p><div class="row"><button id="review">Review later</button><button id="got" class="primary">Got it</button></div>';
+ $('review').onclick=()=>grade(false);$('got').onclick=()=>grade(true);
+ $('reveal').scrollIntoView({block:'nearest'})
+ }
+}
+function grade(ok){
+ if(!ok)missed.push(round[index]);
+ if(++index<round.length)return ask();
+ exam.innerHTML='<span class="eyebrow">Self-assessment</span><h2>'+(round.length-missed.length)+' of '+round.length+' marked confident</h2><p>'+(missed.length?'Open a question to review its answer or retry the ones you flagged.':'You marked every answer confident. Try another round.')+'</p>'+missed.map(q=>'<details><summary>'+escapeHTML(q[1])+'</summary>'+answer(q)+'</details>').join('')+'<div class="row" style="margin-top:20px">'+(missed.length?'<button id="retry">Retry flagged</button>':'')+'<button id="again" class="primary">New round</button></div>';
+ if(missed.length)$('retry').onclick=()=>begin(missed.slice());
+ $('again').onclick=start;window.scrollTo(0,0)
+}
+async function loadBank(){
+ bank=parseBank($('backup').textContent);
+ if(location.protocol!=='file:'){
+  try{const res=await fetch('questions.txt',{cache:'no-store',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(5000):undefined});if(res.ok){const fresh=parseBank(await res.text());if(fresh.length>=5)bank=fresh}}catch{}
+ }
+ exam.innerHTML='<p>Practice five oral questions, one at a time. Say your answer aloud, compare it with the sample and flag anything you want to revisit.</p><div class="result"><span class="eyebrow">'+bank.length+' questions in rotation</span><p style="margin-top:10px">'+[...new Set(bank.map(q=>escapeHTML(q[0])))].join(' • ')+'</p></div><button class="primary" id="start">Start checkride</button><p class="muted">New rounds use unseen questions first. '+(persistent?'Rotation is saved in this browser.':'Rotation lasts until you leave this page.')+' No recording or microphone needed.</p>';
+ $('start').onclick=start
+}
+loadBank()
+</script>
+</html>

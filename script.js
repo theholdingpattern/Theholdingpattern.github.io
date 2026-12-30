@@ -5,7 +5,7 @@ const discordInvite = ''; // Add the Discord invite URL when available.
 const books='https://www.faa.gov/regulations_policies/handbooks_manuals/aviation';
 const acs='https://www.faa.gov/training_testing/testing/acs';
 const pages={
- resources:['Aviation Knowledge','Choose a topic to study or go straight to the FAA handbook library.',{'Airspace':'#airspace','Flight planning':'#planning','Aircraft systems':'#systems','FAA aviation handbooks':books}],
+ resources:['Aviation Knowledge','Practice a checkride, try a calculator or browse the study guides.',{'Pilot Toolbox':'training.html#toolbox','Mock Checkride':'training.html#checkride','Airspace':'#airspace','Flight planning':'#planning','Aircraft systems':'#systems','FAA aviation handbooks':books}],
  'lesson-library':['CFI Resources','Pick a lesson for a teaching prompt, a student exercise, and a reference.',{'01  Airspace':'#airspace','02  Flight planning':'#planning','03  Aircraft systems':'#systems','Instructor references':'#tools'}],
  airspace:['Airspace','Draw a route across a sectional chart. Have your student mark every airspace boundary, identify the floor and ceiling, and explain what they need before entering each area.',{'FAA aeronautical charts':'https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/vfr/','Lesson library':'#lesson-library'}],
  planning:['Flight Planning','Pick two airports. Ask your student to compare two routes, brief the weather, and explain which conditions would make them delay or divert.',{'Aviation Weather Center':'https://aviationweather.gov/','Lesson library':'#lesson-library'}],
