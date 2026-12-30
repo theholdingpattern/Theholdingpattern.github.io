@@ -658,15 +658,3 @@ header nav,.actions .pill,.join,form button {
 }
 
 
-dialog.community {
-  width: min(300px, 88vw);
-  padding: 20px 42px;
-}
-dialog.community h2, dialog.community p, dialog.community a::after {
-  display: none;
-}
-dialog.community a {
-  text-align: center;
-  font: 700 26px/1.2 Barlow, sans-serif;
-  border: none;
-}

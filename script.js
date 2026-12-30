@@ -3,7 +3,6 @@ const instagram='https://www.instagram.com/knotyourcfi/';
 const books='https://www.faa.gov/regulations_policies/handbooks_manuals/aviation';
 const acs='https://www.faa.gov/training_testing/testing/acs';
 const pages={
- community:['', '', {Instagram: instagram}],
  resources:['Aviation Knowledge','Choose a topic to study or go straight to the FAA handbook library.',{'Airspace':'#airspace','Flight planning':'#planning','Aircraft systems':'#systems','FAA aviation handbooks':books}],
  'lesson-library':['CFI Resources','Pick a lesson for a teaching prompt, a student exercise, and a reference.',{'01  Airspace':'#airspace','02  Flight planning':'#planning','03  Aircraft systems':'#systems','Instructor references':'#tools'}],
  airspace:['Airspace','Draw a route across a sectional chart. Have your student mark every airspace boundary, identify the floor and ceiling, and explain what they need before entering each area.',{'FAA aeronautical charts':'https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/vfr/','Lesson library':'#lesson-library'}],
@@ -13,22 +12,16 @@ const pages={
  stories:['Pilot Lifestyle','Find our short aviation stories on Instagram, or tell us about a flight that changed the way you fly.',{'Watch @KnotYourCFI':instagram,'Share your story':'#share'}],
  share:['Share Your Story','What happened, what did you learn, and what would you tell another pilot? Leave out personal details you want to keep private.',{'Email your story':'mailto:'+email+'?subject=My%20aviation%20story'}],
  about:['The Holding Pattern','Good instruction doesn’t just give someone an answer. It helps them understand how to find it. We bring pilots and instructors together through practical lessons and stories from the cockpit.',{'Explore aviation resources':'#resources','Meet the community':'#community'}],
- contact:['Let’s Connect','Have a question, an idea, or just want to talk aviation? We’d love to hear from you.',{'Email':'mailto:'+email,'Instagram · @KnotYourCFI':instagram,'Share your story':'#share'}]
+ contact:['Let’s Connect','Have a question, an idea, or just want to talk aviation? We’d love to hear from you.',{'Email':'mailto:'+email,'Instagram':instagram,'Share your story':'#share'}]
 };
+
+pages.community = pages.contact;
 
 const panel = document.querySelector('dialog');
 const closeButton = panel.querySelector('button');
 const signup = document.querySelector('#newsletter');
 
 function display([title, description, links]) {
-  panel.classList.toggle('community', !title);
-  if (title) {
-    panel.setAttribute('aria-labelledby', 'title');
-    panel.removeAttribute('aria-label');
-  } else {
-    panel.removeAttribute('aria-labelledby');
-    panel.setAttribute('aria-label', 'Instagram');
-  }
   panel.querySelector('h2').textContent = title;
   panel.querySelector('p').textContent = description;
   const box = panel.querySelector('div');
