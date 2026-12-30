@@ -14,34 +14,75 @@ const pages={
  about:['The Holding Pattern','Good instruction doesn’t just give someone an answer. It helps them understand how to find it. We bring pilots and instructors together through practical lessons and stories from the cockpit.',{'Explore aviation resources':'#resources','Meet the community':'#contact'}],
  contact:['Let’s Connect','Have a question, an idea, or just want to talk aviation? We’d love to hear from you.',{[email]:'mailto:'+email,'Instagram · @KnotYourCFI':instagram,'Share your story':'#share'}]
 };
-const modal=document.querySelector('dialog');
-function display([title,description,links]){
- modal.querySelector('h2').textContent=title;
- modal.querySelector('p').textContent=description;
- const box=modal.querySelector('div');
- box.textContent='';
- for(const [label,href] of Object.entries(links)){
-  const link=document.createElement('a');
-  link.textContent=label;link.href=href;box.append(link);
- }
- if(!modal.open){if(modal.showModal)modal.showModal();else modal.setAttribute('open','')};
- modal.querySelector('button').focus();
+
+const panel = document.querySelector('dialog');
+const closeButton = panel.querySelector('button');
+const signup = document.querySelector('#newsletter');
+
+function display([title, description, links]) {
+  panel.querySelector('h2').textContent = title;
+  panel.querySelector('p').textContent = description;
+  const box = panel.querySelector('div');
+  box.textContent = '';
+  for (const [label, href] of Object.entries(links)) {
+    const link = document.createElement('a');
+    link.textContent = label;
+    link.href = href;
+    box.appendChild(link);
+  }
+  if (!panel.hasAttribute('open')) {
+    if (panel.showModal) panel.showModal();
+    else panel.setAttribute('open', '');
+  }
+  panel.scrollTop = 0;
+  closeButton.focus();
 }
-function route(){
- const key=location.hash.slice(1);
- if(Object.prototype.hasOwnProperty.call(pages,key))display(pages[key]);
- else closePanel();
+
+function closePanel() {
+  if (!panel.hasAttribute('open')) return;
+  if (panel.close) panel.close();
+  else panel.removeAttribute('open');
 }
-window.addEventListener('hashchange',route);
-function closePanel(){if(modal.close)modal.close();else{modal.removeAttribute('open');modal.onclose()}}
-modal.querySelector('button').onclick=closePanel;
-modal.onclick=e=>{if(e.target===modal&&!modal.matches(':hover'))closePanel()};
-modal.onclose=()=>{if(Object.prototype.hasOwnProperty.call(pages,location.hash.slice(1)))history.replaceState(null,'',location.pathname+location.search)};
-route();
-const signup=document.querySelector('#newsletter');
-if(signup.getAttribute('action')==='#'){
- signup.addEventListener('submit',event=>{
+
+function isPage(key) {
+  return Object.prototype.hasOwnProperty.call(pages, key);
+}
+
+function dismiss() {
+  if (isPage(location.hash.slice(1))) {
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  closePanel();
+}
+
+function route() {
+  const key = location.hash.slice(1);
+  if (isPage(key)) display(pages[key]);
+  else closePanel();
+}
+
+window.addEventListener('hashchange', route);
+closeButton.addEventListener('click', dismiss);
+panel.addEventListener('cancel', event => {
   event.preventDefault();
-  display(['Newsletter signup','Online signup is coming soon. You can still connect with The Holding Pattern on Instagram or by email.',{'Contact us':'#contact','Instagram · @KnotYourCFI':instagram}]);
- });
+  dismiss();
+});
+panel.addEventListener('click', event => {
+  if (event.target !== panel) return;
+  const rect = panel.getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right ||
+      event.clientY < rect.top || event.clientY > rect.bottom) dismiss();
+});
+route();
+
+// Only submit addresses when the owner has connected a newsletter provider.
+if (signup.getAttribute('action') === '#') {
+  signup.addEventListener('submit', event => {
+    event.preventDefault();
+    display([
+      'Newsletter signup',
+      'Online signup is coming soon. You can still connect with The Holding Pattern on Instagram or by email.',
+      {'Contact us': '#contact', 'Instagram · @KnotYourCFI': instagram}
+    ]);
+  });
 }
