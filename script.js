@@ -19,7 +19,6 @@ pages.community = pages.contact;
 
 const panel = document.querySelector('dialog');
 const closeButton = panel.querySelector('button');
-const signup = document.querySelector('#newsletter');
 
 function display([title, description, links]) {
   panel.querySelector('h2').textContent = title;
@@ -77,14 +76,3 @@ panel.addEventListener('click', event => {
 });
 route();
 
-// Only submit addresses when the owner has connected a newsletter provider.
-if (signup.getAttribute('action') === '#') {
-  signup.addEventListener('submit', event => {
-    event.preventDefault();
-    display([
-      'Newsletter signup',
-      'Online signup is coming soon. You can still connect with The Holding Pattern on Instagram or by email.',
-      {'Contact us': '#contact', 'Instagram · @KnotYourCFI': instagram}
-    ]);
-  });
-}
