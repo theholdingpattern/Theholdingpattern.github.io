@@ -14,44 +14,34 @@ const pages={
  about:['The Holding Pattern','Good instruction doesn’t just give someone an answer. It helps them understand how to find it. We bring pilots and instructors together through practical lessons and stories from the cockpit.',{'Explore aviation resources':'#resources','Meet the community':'#contact'}],
  contact:['Let’s Connect','Have a question, an idea, or just want to talk aviation? We’d love to hear from you.',{[email]:'mailto:'+email,'Instagram · @KnotYourCFI':instagram,'Share your story':'#share'}]
 };
-const menu=document.querySelector('#menu'),toggle=document.querySelector('.toggle'),modal=document.querySelector('dialog');
-const groups=[...menu.querySelectorAll('details')];
-function resetMenu(){
- groups.forEach(group=>group.open=false);
- menu.classList.remove('open');
- toggle.setAttribute('aria-expanded','false');
-}
-toggle.onclick=()=>toggle.setAttribute('aria-expanded',menu.classList.toggle('open'));
-document.addEventListener('click',e=>{
- if(!e.target.closest('header')||e.target.closest('a'))resetMenu();
- else groups.forEach(group=>{if(!group.contains(e.target))group.open=false});
-});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')resetMenu()});
+const modal=document.querySelector('dialog');
 function display([title,description,links]){
  modal.querySelector('h2').textContent=title;
  modal.querySelector('p').textContent=description;
  const box=modal.querySelector('div');
- box.replaceChildren();
+ box.textContent='';
  for(const [label,href] of Object.entries(links)){
   const link=document.createElement('a');
   link.textContent=label;link.href=href;box.append(link);
  }
- if(!modal.open)modal.showModal();
+ if(!modal.open){if(modal.showModal)modal.showModal();else modal.setAttribute('open','')};
  modal.querySelector('button').focus();
 }
 function route(){
  const key=location.hash.slice(1);
- if(Object.hasOwn(pages,key))display(pages[key]);
- else modal.close();
+ if(Object.prototype.hasOwnProperty.call(pages,key))display(pages[key]);
+ else closePanel();
 }
 window.addEventListener('hashchange',route);
-modal.querySelector('button').onclick=()=>modal.close();
-modal.onclick=e=>{if(e.target===modal&&!modal.matches(':hover'))modal.close()};
-modal.onclose=()=>{if(Object.hasOwn(pages,location.hash.slice(1)))history.replaceState(null,'',location.pathname+location.search)};
+function closePanel(){if(modal.close)modal.close();else{modal.removeAttribute('open');modal.onclose()}}
+modal.querySelector('button').onclick=closePanel;
+modal.onclick=e=>{if(e.target===modal&&!modal.matches(':hover'))closePanel()};
+modal.onclose=()=>{if(Object.prototype.hasOwnProperty.call(pages,location.hash.slice(1)))history.replaceState(null,'',location.pathname+location.search)};
 route();
-document.querySelector('form').onsubmit=e=>{
- e.preventDefault();
- const address=e.target.querySelector('input').value.trim();
- const body=encodeURIComponent('Please subscribe '+address+' to The Holding Pattern newsletter.');
- display(['Request a subscription','Send the prepared message in your email app to request updates. If you use webmail, send your request to '+email+'.',{'Open email app':'mailto:'+email+'?subject=Newsletter%20signup&body='+body}]);
-};
+const signup=document.querySelector('#newsletter');
+if(signup.getAttribute('action')==='#'){
+ signup.addEventListener('submit',event=>{
+  event.preventDefault();
+  display(['Newsletter signup','Online signup is coming soon. You can still connect with The Holding Pattern on Instagram or by email.',{'Contact us':'#contact','Instagram · @KnotYourCFI':instagram}]);
+ });
+}
