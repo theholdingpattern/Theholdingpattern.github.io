@@ -1,90 +1,59 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#08090b">
-  <meta name="description" content="The Holding Pattern — aviation knowledge, CFI resources, flight training tools, and stories for pilots.">
-  <title>The Holding Pattern | Learn. Fly. Grow.</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Holding Pattern | Learn • Fly • Grow</title>
+<meta name="description" content="A community for pilots, by pilots. Explore aviation knowledge, CFI resources, and stories from the cockpit.">
+<link rel="stylesheet" href="styles.css">
+<script defer src="script.js"></script>
 </head>
-<body>
-  <header class="site-header">
-    <a class="brand" href="#home" aria-label="The Holding Pattern home"><img src="holding-pattern-logo.png" alt="The Holding Pattern logo"></a>
-    <button class="menu-toggle" aria-label="Open navigation" aria-expanded="false"><span></span><span></span><span></span></button>
-    <nav class="nav" aria-label="Main navigation">
-      <a class="active" href="#home">Home</a>
-      <a href="#resources">Aviation Resources <span>⌄</span></a>
-      <a href="#lesson-library">CFI Resources <span>⌄</span></a>
-      <a href="#stories">Stories</a>
-      <a href="#about">About</a>
-      <a href="#contact">Contact</a>
-      <a class="nav-cta" href="#contact"><span class="tiny-plane">✈</span> Let's connect</a>
-    </nav>
-  </header>
-
-  <main>
-    <section class="hero" id="home">
-      <div class="skyline" aria-hidden="true"><div class="sun-glow"></div><div class="horizon"></div><div class="cloud cloud-a"></div><div class="cloud cloud-b"></div><div class="cloud cloud-c"></div></div>
-      <div class="hero-content">
-        <div class="hero-logo"><img src="holding-pattern-logo.png" alt="The Holding Pattern"></div>
-        <p class="tagline">L E A R N <b>•</b> F L Y <b>•</b> G R O W</p>
-        <p class="hero-quote"><span></span> A community for pilots, by pilots. <span></span></p>
-        <a class="button button-red" href="#resources">Explore resources <b>›</b></a>
-      </div>
-      <div class="cockpit" aria-hidden="true">
-        <div class="cockpit-glass"></div>
-        <div class="panel-top"></div>
-        <div class="instrument-row">
-          <div class="instrument"><div class="instrument-screen blue-screen"><i></i><b>ATT</b><small>HDG&nbsp; 270</small></div></div>
-          <div class="instrument"><div class="instrument-screen nav-screen"><i></i><b>NAV</b><small>VOR&nbsp; 113.0</small></div></div>
-          <div class="instrument wide"><div class="instrument-screen map-screen"><i></i><b>FLIGHT PLAN</b><small>DIRECT • DESTINATION</small></div></div>
-        </div>
-        <div class="cockpit-edge"></div>
-      </div>
-      <div class="hero-bottom"><span>01 / KNOWLEDGE</span><span>02 / PRACTICE</span><span>03 / PROGRESS</span><span class="scroll-cue">SCROLL TO EXPLORE ↓</span></div>
-    </section>
-
-    <section class="quick-links" aria-label="Explore The Holding Pattern">
-      <a class="quick-card" href="#lesson-library"><span class="quick-icon">▤</span><span><strong>CFI Resources</strong><small>Teach. Inspire. Elevate.</small></span><b>›</b></a>
-      <a class="quick-card" href="#resources"><span class="quick-icon">✈</span><span><strong>Aviation Knowledge</strong><small>Learn the essentials.</small></span><b>›</b></a>
-      <a class="quick-card" href="#stories"><span class="quick-icon">◉</span><span><strong>Pilot Lifestyle</strong><small>Live the dream.</small></span><b>›</b></a>
-      <a class="quick-card" href="#contact"><span class="quick-icon">♧</span><span><strong>The Community</strong><small>Connect with fellow aviators.</small></span><b>›</b></a>
-    </section>
-
-    <section class="mission section-wrap" id="about">
-      <div class="mission-photo" role="img" aria-label="Airliner on an airport apron at dusk"><div class="photo-caption">A PASSION FOR AVIATION</div></div>
-      <div class="mission-copy"><div class="section-kicker">OUR MISSION <span></span></div><h2>More Than Just <em>Flying.</em></h2>
-        <p>The Holding Pattern is dedicated to providing valuable aviation insights, CFI resources, and a space for pilots and aviation enthusiasts to learn, grow, and stay connected.</p>
-        <a class="button button-outline" href="#resources">About The Holding Pattern <b>›</b></a>
-      </div>
-      <aside class="newsletter"><div class="newsletter-plane">✈</div><h3>Stay in the Pattern</h3><p>Get the latest aviation tips, resources, and updates delivered to your inbox.</p><form id="newsletter-form"><label class="sr-only" for="email">Email address</label><input id="email" type="email" placeholder="Enter your email" required><button type="submit">Subscribe <b>›</b></button><small id="newsletter-message">No spam. Just aviation.</small></form></aside>
-    </section>
-
-    <section class="resources section-wrap" id="resources">
-      <div class="section-heading"><div><div class="section-kicker">THE FLIGHT BAG <span></span></div><h2>Knowledge for<br><em>the next leg.</em></h2></div><p>Practical tools and clear explanations to help pilots prepare, understand, and keep moving forward.</p></div>
-      <div class="resource-grid">
-        <article class="resource-card"><div class="card-index">01 / CFI TOOLKIT</div><div class="card-icon">▤</div><h3>Lesson Plans</h3><p>Structured teaching outlines to help make ground lessons organized, engaging, and easier to deliver.</p><a href="#lesson-library">Explore lesson plans <b>↗</b></a></article>
-        <article class="resource-card"><div class="card-index">02 / STUDY SUPPORT</div><div class="card-icon">⌖</div><h3>CFI Resources</h3><p>Reference material, teaching prompts, and study aids for building instructional confidence.</p><a href="#lesson-library">Explore CFI resources <b>↗</b></a></article>
-        <article class="resource-card"><div class="card-index">03 / AVIATION KNOWLEDGE</div><div class="card-icon">✈</div><h3>Learn the Why</h3><p>Approachable explanations that connect regulations, procedures, and real-world flying.</p><a href="#stories">Explore aviation topics <b>↗</b></a></article>
-      </div>
-      <div class="library" id="lesson-library"><div class="library-heading"><div><div class="section-kicker">THE RESOURCE LIBRARY</div><h3>CFI lesson-plan library</h3></div><span class="library-status"><i></i> MORE MATERIAL COMING</span></div>
-        <a class="lesson-row" href="#contact"><span class="lesson-number">01</span><span class="lesson-info"><strong>Airspace</strong><small>Classifications, operating requirements, and practical application.</small></span><span class="lesson-tag">GROUND LESSON</span><b>↗</b></a>
-        <a class="lesson-row" href="#contact"><span class="lesson-number">02</span><span class="lesson-info"><strong>Flight Planning</strong><small>Weather, performance, navigation, and risk management.</small></span><span class="lesson-tag">GROUND LESSON</span><b>↗</b></a>
-        <a class="lesson-row" href="#contact"><span class="lesson-number">03</span><span class="lesson-info"><strong>Aircraft Systems</strong><small>Build a systems-level understanding of the training aircraft.</small></span><span class="lesson-tag">GROUND LESSON</span><b>↗</b></a>
-        <p class="library-note">Lesson topics are being developed. Download links will appear here as each resource is published.</p>
-      </div>
-    </section>
-
-    <section class="quote-section" id="stories"><div class="quote-mark">“</div><blockquote>Good instruction doesn't just give someone an answer. It helps them understand how to find it.</blockquote><span>THE HOLDING PATTERN / TEACHING PHILOSOPHY</span></section>
-
-    <section class="contact section-wrap" id="contact"><div><div class="section-kicker">MAKE CONTACT</div><h2>Let's keep<br><em>you moving.</em></h2><p>Have a question, an idea, or just want to talk aviation? We'd love to hear from you.</p></div><div class="contact-panel"><div><span>EMAIL</span><a href="mailto:TheHoldingPattern@Outlook.com">TheHoldingPattern@Outlook.com ↗</a></div><div><span>INSTAGRAM</span><a href="https://www.instagram.com/knotyourcfi/" target="_blank" rel="noopener noreferrer">@KnotYourCFI ↗</a></div><div><span>YOUTUBE</span><a href="#" data-placeholder-link>Add your YouTube ↗</a></div><div><span>TIKTOK</span><a href="#" data-placeholder-link>Add your TikTok ↗</a></div></div></section>
-  </main>
-
-  <footer class="site-footer"><a class="footer-logo" href="#home"><img src="holding-pattern-logo.png" alt="The Holding Pattern"></a><nav><a href="#home">Home</a><a href="#resources">Aviation Resources</a><a href="#lesson-library">CFI Resources</a><a href="#stories">Stories</a><a href="#about">About</a><a href="#contact">Contact</a></nav><div class="footer-social"><a href="https://www.instagram.com/knotyourcfi/" aria-label="Instagram">◎</a><a href="#" data-placeholder-link aria-label="YouTube">▶</a><a href="#" data-placeholder-link aria-label="TikTok">♪</a></div><small>© <span id="year"></span> THE HOLDING PATTERN. KEEP THE CONVERSATION GOING.</small></footer>
-  <script src="script.js"></script>
-</body>
-</html>
+<body id="home">
+<main>
+<section class="hero">
+<header>
+<a href="#home" class="brand" aria-label="The Holding Pattern home"></a>
+<button class="toggle" aria-controls="menu" aria-expanded="false" aria-label="Menu">☰</button>
+<nav id="menu">
+<a class="active" href="#home">Home</a>
+<details><summary>Aviation Resources</summary><div><a href="#resources">Aviation Knowledge</a><a href="#planning">Flight Planning</a><a href="#systems">Aircraft Systems</a></div></details>
+<details><summary>CFI Resources</summary><div><a href="#lesson-library">Lesson Library</a><a href="#airspace">Airspace</a><a href="#tools">Instructor References</a></div></details>
+<details><summary>Stories</summary><div><a href="#stories">Pilot Lifestyle</a><a href="#share">Share Your Story</a></div></details>
+<a href="#about">About</a><a href="#contact">Contact</a>
+</nav>
+<a class="connect pill" href="#contact"><i></i>Let's connect</a>
+</header>
+<h1><span>The Holding Pattern</span></h1>
+<div class="motto">Learn • Fly • Grow</div>
+<div class="tag">"A community for pilots, by pilots."</div>
+<a class="explore pill" href="#resources">Explore Resources <b></b></a>
+<div class="cards">
+<a href="#lesson-library"><i></i><span>CFI Resources<small>Teach. Inspire. Elevate.</small></span><b></b></a>
+<a href="#resources"><i></i><span>Aviation Knowledge<small>Learn the Essentials.</small></span><b></b></a>
+<a href="#stories"><i></i><span>Pilot Lifestyle<small>Live the Dream.</small></span><b></b></a>
+<a href="#contact"><i></i><span>The Community<small>Connect with Fellow Aviators.</small></span><b></b></a>
+</div>
+</section>
+<section class="mission">
+<div class="jet"></div>
+<article>
+<div class="label">Our Mission</div>
+<h2>More Than Just <em>Flying.</em></h2>
+<p>The Holding Pattern is dedicated to providing valuable aviation insights, CFI resources, and a space for pilots and aviation enthusiasts to learn, grow, and stay connected.</p>
+<a class="pill" href="#about">About The Holding Pattern <b></b></a>
+</article>
+<aside>
+<i></i><h3>Stay in the Pattern</h3>
+<p>Get the latest aviation tips, resources,<br>and updates delivered to your inbox.</p>
+<form><input required type="email" autocomplete="email" aria-label="Email address" placeholder="Enter your email" maxlength="254"><button>Subscribe <b></b></button></form>
+</aside>
+</section>
+</main>
+<footer>
+<a class="footlogo" href="#home" aria-label="The Holding Pattern home"></a>
+<nav><a href="#home">Home</a><a href="#resources">Aviation Resources</a><a href="#lesson-library">CFI Resources</a><a href="#stories">Stories</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
+<div class="social"><span aria-label="YouTube" role="img"></span><a href="https://www.instagram.com/knotyourcfi/" aria-label="Instagram"></a><span aria-label="TikTok" role="img"></span><span aria-label="X" role="img"></span></div>
+<a href="#contact">Keep the conversation going.</a>
+</footer>
+<dialog aria-labelledby="title"><button aria-label="Close">×</button><h2 id="title"></h2><p></p><div></div></dialog>
+</body></html>
