@@ -289,7 +289,7 @@ Object.assign(modules,{
  airport:['Airport Guesser','Name the airport from its runway pattern. Need a clue? Reveal the region.','10 U.S. airports'],
  cockpit:['Cockpit Mystery','Cross-check the panel and find the indication that doesn’t fit.','6 panel puzzles'],
  versus:['ATC vs. Pilot','Hear both sides of a radio call. Who made the first mistake?','6 audio exchanges'],
- builder:['Build Your Own Airplane','Swap wings, engines and gear. Build for a mission or design your own.','27 airframes'],
+ builder:['Build Your Own Airplane','Inspect the engine, customize a 3D airplane and fly it through the gates.','3D hangar'],
  personality:['Pilot Personality Test','Pick your habits and find your flying style.','8 questions'],
  myths:['Aviation Mythbusters','Separate cockpit folklore from flight science.','12 claims']
 });
@@ -417,6 +417,8 @@ app.addEventListener('click',e=>{
 
 function route(){
  mode=location.hash.slice(1);
+ if(mode==='builder'){location.replace('hangar.html');return}
+ if(mode==='builder-2d')mode='builder';
  const known=Object.hasOwn(modules,mode);
  $('back').href=known?'#':'index.html#resources';$('back').textContent=known?'‹ Flight Deck':'‹ Resources';
  document.title=(known?modules[mode][0]:'Flight Deck')+' • The Holding Pattern';

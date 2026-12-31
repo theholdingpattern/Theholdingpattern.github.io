@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scholarship Radar • The Holding Pattern</title><link rel="stylesheet" href="resource.css"></head>
+<body><main><header><a href="index.html"><img src="hangar-logo.svg" alt="">The Holding Pattern</a><a href="index.html#resources">‹ Resources</a></header>
+<div class="hero"><small>Aviation resources / Funding</small><h1>Scholarship Radar</h1><p>Find a way to fund your next certificate, rating or degree. Save opportunities on this device and add deadlines to your calendar.</p></div>
+<div class="filters"><input id="query" type="search" aria-label="Search awards" placeholder="Search by provider, state or keyword"><select id="area" aria-label="Training goal"><option value="">All goals</option></select><select id="status" aria-label="Application status"><option value="">Every status</option><option value="open">Open</option><option value="upcoming">Upcoming</option><option value="check">Check provider</option><option value="closed">Closed</option></select><button id="saved" aria-pressed="false">Saved</button></div>
+<div class="row"><p id="results" aria-live="polite">Loading awards…</p><button id="clear">Clear filters</button></div>
+<div class="tiles" id="list"></div>
+<footer>Selected opportunities • Deadlines with a known cutoff are shown in your local time. The provider’s rules and deadlines control. Always check the official page before applying. Calendar files are snapshots. Save a fresh copy if a deadline changes. No personal application materials are collected here.</footer></main>
+<script>
+const el=id=>document.getElementById(id),all=el('list'),states={open:'Open',upcoming:'Upcoming',check:'Check provider',closed:'Closed'};
+let data=[],favorites=false,notes={};
+try{notes=JSON.parse(localStorage.getItem('thp.awards')||'{}')}catch{}
+function persist(){try{localStorage.setItem('thp.awards',JSON.stringify(notes))}catch{el('results').textContent='Storage unavailable. Changes last for this page only.'}}
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+function status(a,now=Date.now()){
+ if(a.deadline&&Date.parse(a.deadline+(a.deadline.length===10?'T23:59:59-12:00':''))<now)return 'closed';
+ if(a.opens&&now<Date.parse(a.opens))return 'upcoming';
+ if(now-Date.parse(a.checked)>15*86400000||a.status==='open'&&!a.deadline)return 'check';
+ return a.status
+}
+function render(){
+ const q=el('query').value.toLowerCase().trim(),rank=['open','upcoming','check','closed'];
+ let rows=data.filter(a=>(!favorites||notes[a.id])&&(!el('area').value||a.category===el('area').value)&&(!el('status').value||status(a)===el('status').value)&&[a.title,a.provider,a.eligibility,a.category,a.amount].join(' ').toLowerCase().includes(q)).sort((a,b)=>rank.indexOf(status(a))-rank.indexOf(status(b))||(a.deadline||'z').localeCompare(b.deadline||'z'));
+ el('results').textContent=rows.length+' opportunities • '+rows.filter(a=>status(a)==='open').length+' open • '+Object.keys(notes).filter(k=>!k.includes(':')&&notes[k]).length+' saved';
+ el('saved').setAttribute('aria-pressed',favorites);
+ all.innerHTML=rows.map(a=>{
+  let st=status(a),soon=st==='open'&&Date.parse(a.deadline)-Date.now()<7*86400000;
+  let due=!a.deadline?'Date pending':a.deadline.length===10?a.deadline:new Date(a.deadline).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+  return '<article class="card" id="'+a.id+'"><div class="row"><small>'+esc(a.provider)+'</small><span class="pill '+(soon?'soon':st)+'">'+(soon?'Open • Closing soon':states[st])+'</span></div><h2>'+esc(a.title)+'</h2><div class="amount">'+esc(a.amount)+'</div><p>'+esc(a.eligibility)+'</p><b>Deadline • '+esc(due)+'</b><p class="muted">'+esc(a.timing)+'</p><details><summary>Application checklist</summary>'+a.steps.map((s,i)=>'<label><input type="checkbox" data-task="'+i+'" '+(notes[a.id+':'+i]?'checked':'')+'>'+esc(s)+'</label>').join('')+'<p class="muted">Check the provider’s full requirements. Checklist progress stays on this device.</p></details><div class="actions"><a class="btn primary" href="'+esc(a.url)+'" target="_blank" rel="noopener noreferrer">Official details ↗</a><button data-save aria-pressed="'+!!notes[a.id]+'">'+(notes[a.id]?'Saved':'Save')+'</button>'+(a.deadline&&st!=='closed'?'<button data-cal>Calendar</button>':'')+'</div><p class="muted">Source checked '+esc(a.checked)+'</p></article>'
+ }).join('')||'<p>No matches. Try a different goal or clear your filters.</p>'
+}
+function calendar(a){
+ const stamp=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d+Z/,'Z');
+ const dt=a.deadline.length===10?'DTSTART;VALUE=DATE:'+a.deadline.replaceAll('-',''):'DTSTART:'+stamp(new Date(a.deadline));
+ let s=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//The Holding Pattern//Scholarship Radar//EN','BEGIN:VEVENT','UID:'+a.id+'-'+a.deadline.slice(0,10)+'@theholdingpattern.com','DTSTAMP:'+stamp(new Date()),dt,'SUMMARY:Deadline - '+a.title.replace(/([,;])/g,'\\$1'),'URL:'+a.url,'BEGIN:VALARM','TRIGGER:-P7D','ACTION:DISPLAY','DESCRIPTION:Scholarship deadline in one week','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n');
+ let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([s],{type:'text/calendar;charset=utf-8'}));link.download=a.id+'.ics';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),4000)
+}
+all.onclick=e=>{let b=e.target.closest('button');if(!b)return;let id=b.closest('article').id;if(b.hasAttribute('data-cal'))calendar(data.find(a=>a.id===id));else{notes[id]=!notes[id];render();persist()}};
+all.onchange=e=>{let t=e.target;notes[t.closest('article').id+':'+t.dataset.task]=t.checked;persist()};
+for(let id of ['query','area','status'])el(id).oninput=render;
+el('saved').onclick=()=>{favorites=!favorites;render()};el('clear').onclick=()=>{favorites=false;el('query').value=el('area').value=el('status').value='';render()};
+async function refresh(){try{
+ const response=await fetch('scholarships.json',{cache:'no-store'});const rows=await response.json();
+ if(!rows.every(a=>/^https:\/\//.test(a.url)&&/^[a-z0-9-]+$/.test(a.id)))throw Error();
+ data=rows;const prev=el('area').value;el('area').length=1;for(const area of new Set(data.map(a=>a.category)))el('area').add(new Option(area,area));el('area').value=prev;render()
+}catch{el('results').textContent='Unable to refresh. Reload the page or check provider websites.'}}
+refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+setInterval(()=>{if(!document.hidden){let expanded=Array.from(document.querySelectorAll('details[open]'),d=>d.parentElement.id);render();for(let id of expanded)if(el(id))el(id).querySelector('details').open=true}},60000)
+</script></body></html>

@@ -1,0 +1,270 @@
+[
+  {
+    "id": "aopa",
+    "title": "AOPA Foundation scholarships",
+    "provider": "AOPA Foundation",
+    "category": "Flight training",
+    "amount": "$250–$14,000",
+    "eligibility": "Current AOPA members in the U.S. including D.C., Canada, Guam, Puerto Rico or the U.S. Virgin Islands. Primary training, advanced ratings and maintenance opportunities vary by donor. One application matches applicants with eligible awards.",
+    "steps": [
+      "Create a scholarship portal login separate from your AOPA login",
+      "Complete the general application and review your matches",
+      "Upload requested records and arrange references before the cutoff",
+      "Verify submission in the portal"
+    ],
+    "url": "https://aopa.org/training-and-safety/students/aopa-flight-training-scholarships",
+    "deadline": "2027-01-01T04:59:59Z",
+    "timing": "Fall 2026 • Spring window normally runs April 1 – June 30. Confirm the next cycle with AOPA.",
+    "status": "open",
+    "opens": null,
+    "checked": "2026-12-30"
+  },
+  {
+    "id": "school",
+    "title": "High School Flight Training",
+    "provider": "AOPA Foundation",
+    "category": "High school",
+    "amount": "$12,000",
+    "eligibility": "Current AOPA members in the U.S. including D.C., Canada, Guam, Puerto Rico or the U.S. Virgin Islands. High school students ages 16–18 seeking their private pilot certificate. Review the current high school FAQ for test, academic and other conditions.",
+    "steps": [
+      "Create a scholarship portal login separate from your AOPA login",
+      "Complete the general application and review your matches",
+      "Upload requested records and arrange references before the cutoff",
+      "Verify submission in the portal"
+    ],
+    "url": "https://aopa.org/training-and-safety/students/aopa-flight-training-scholarships",
+    "deadline": "2027-01-01T04:59:59Z",
+    "timing": "Fall 2026 • Spring window normally runs April 1 – June 30. Confirm the next cycle with AOPA.",
+    "status": "open",
+    "opens": null,
+    "checked": "2026-12-30"
+  },
+  {
+    "id": "teachers",
+    "title": "You Can Fly Teacher",
+    "provider": "AOPA Foundation",
+    "category": "Flight training",
+    "amount": "$12,000",
+    "eligibility": "Current AOPA members in the U.S. including D.C., Canada, Guam, Puerto Rico or the U.S. Virgin Islands. Teachers using the AOPA You Can Fly curriculum who want to earn a private pilot certificate. Check the teacher-specific FAQ before starting.",
+    "steps": [
+      "Create a scholarship portal login separate from your AOPA login",
+      "Complete the general application and review your matches",
+      "Upload requested records and arrange references before the cutoff",
+      "Verify submission in the portal"
+    ],
+    "url": "https://aopa.org/training-and-safety/students/aopa-flight-training-scholarships",
+    "deadline": "2027-01-01T04:59:59Z",
+    "timing": "Fall 2026 • Spring window normally runs April 1 – June 30. Confirm the next cycle with AOPA.",
+    "status": "open",
+    "opens": null,
+    "checked": "2026-12-30"
+  },
+  {
+    "id": "stroecker",
+    "title": "Bill Stroecker Flight Training",
+    "provider": "AOPA Foundation",
+    "category": "Advanced ratings",
+    "amount": "$5,000",
+    "eligibility": "Current AOPA members in the U.S. including D.C., Canada, Guam, Puerto Rico or the U.S. Virgin Islands. Alaska residents with a private pilot certificate and at least 100 logged hours pursuing commercial or instrument training. Two awards listed.",
+    "steps": [
+      "Create a scholarship portal login separate from your AOPA login",
+      "Complete the general application and review your matches",
+      "Upload requested records and arrange references before the cutoff",
+      "Verify submission in the portal"
+    ],
+    "url": "https://aopa.org/training-and-safety/students/aopa-flight-training-scholarships",
+    "deadline": "2027-01-01T04:59:59Z",
+    "timing": "Fall 2026 • Spring window normally runs April 1 – June 30. Confirm the next cycle with AOPA.",
+    "status": "open",
+    "opens": null,
+    "checked": "2026-12-30"
+  },
+  {
+    "id": "caruso",
+    "title": "Allyn J. Caruso Aviation",
+    "provider": "AOPA Foundation",
+    "category": "Flight training",
+    "amount": "About $5,000",
+    "eligibility": "Current AOPA members in the U.S. including D.C., Canada, Guam, Puerto Rico or the U.S. Virgin Islands. Primary certification. Age 16–26 at award with a GPA of 2.7 or higher. Preference for students from Maine actively studying for a general aviation career.",
+    "steps": [
+      "Create a scholarship portal login separate from your AOPA login",
+      "Complete the general application and review your matches",
+      "Upload requested records and arrange references before the cutoff",
+      "Verify submission in the portal"
+    ],
+    "url": "https://aopa.org/training-and-safety/students/aopa-flight-training-scholarships",
+    "deadline": "2027-01-01T04:59:59Z",
+    "timing": "Fall 2026 • Spring window normally runs April 1 – June 30. Confirm the next cycle with AOPA.",
+    "status": "open",
+    "opens": null,
+    "checked": "2026-12-30"
+  },
+  {
+    "id": "grishkot",
+    "title": "Walter Grishkot Memorial",
+    "provider": "Grishkot Foundation",
+    "category": "College",
+    "amount": "Up to $10,000",
+    "eligibility": "Graduating seniors or returning adults in Warren, Washington or Saratoga County, NY. Plan accredited college or graduate study toward an aviation, aeronautics or aerospace career.",
+    "steps": [
+      "Check county and school eligibility",
+      "Prepare examples of academic achievement, service, leadership and creativity",
+      "Follow the foundation’s online application instructions"
+    ],
+    "url": "https://grishkotfoundation.org/aviation-aerospace-scholarships/",
+    "deadline": "2027-02-28T04:59:59Z",
+    "timing": "Award scheduled for June 2027.",
+    "status": "open",
+    "opens": null,
+    "checked": "2026-12-30"
+  },
+  {
+    "id": "duke",
+    "title": "Fly for Duke",
+    "provider": "Duke Carrillo Foundation",
+    "category": "Flight training",
+    "amount": "Amount not listed",
+    "eligibility": "U.S. citizens ages 17–24 pursuing a private pilot certificate at an FAA-approved flight school. Mentoring is available on request.",
+    "steps": [
+      "Review the official criteria and fill out the application",
+      "Plan to complete private pilot ground school before flight training",
+      "Provide an FAA third-class medical before training as required by the foundation"
+    ],
+    "url": "https://dukecarrillofoundation.org/scholarships/fly-for-duke-aviation-scholarship/",
+    "deadline": "2027-02-28T23:00:00Z",
+    "timing": "Provider cutoff is 5 PM Central. Decisions expected by April 4, 2027.",
+    "status": "open",
+    "opens": null,
+    "checked": "2026-12-30"
+  },
+  {
+    "id": "management",
+    "title": "Aviation Management",
+    "provider": "AAAE Foundation",
+    "category": "College",
+    "amount": "$2,000 prior estimate",
+    "eligibility": "No AAAE membership required. College juniors, seniors or graduate students in aviation at accredited two- or four-year institutions in the U.S. or Canada. Cumulative GPA of 3.0/4.0 or higher.",
+    "steps": [
+      "Start with the AAAE eligibility form",
+      "Prepare academic records, a personal statement, financial need and community involvement details",
+      "Finish the matched application. Use program key AAAE if prompted"
+    ],
+    "url": "https://aaae.org/foundation",
+    "deadline": "2027-03-13T07:59:59Z",
+    "timing": "2027–28 applications • March 12 at 11:59 PM Pacific. The published amounts are historical estimates. Check the current brochure.",
+    "status": "open",
+    "opens": null,
+    "checked": "2026-12-30"
+  },
+  {
+    "id": "native",
+    "title": "Native American Scholarship",
+    "provider": "AAAE Foundation",
+    "category": "College",
+    "amount": "$2,000 prior estimate",
+    "eligibility": "For applicants of Native American origin. College juniors, seniors or graduate students in aviation at accredited two- or four-year institutions in the U.S. or Canada. Cumulative GPA of 3.0/4.0 or higher.",
+    "steps": [
+      "Start with the AAAE eligibility form",
+      "Prepare academic records, a personal statement, financial need and community involvement details",
+      "Finish the matched application. Use program key AAAE if prompted"
+    ],
+    "url": "https://aaae.org/foundation",
+    "deadline": "2027-03-13T07:59:59Z",
+    "timing": "2027–28 applications • March 12 at 11:59 PM Pacific. The published amounts are historical estimates. Check the current brochure.",
+    "status": "open",
+    "opens": null,
+    "checked": "2026-12-30"
+  },
+  {
+    "id": "women",
+    "title": "Women in Aviation",
+    "provider": "AAAE Foundation",
+    "category": "College",
+    "amount": "$5,000 prior estimate",
+    "eligibility": "For female students. College juniors, seniors or graduate students in aviation at accredited two- or four-year institutions in the U.S. or Canada. Cumulative GPA of 3.0/4.0 or higher.",
+    "steps": [
+      "Start with the AAAE eligibility form",
+      "Prepare academic records, a personal statement, financial need and community involvement details",
+      "Finish the matched application. Use program key AAAE if prompted"
+    ],
+    "url": "https://aaae.org/foundation",
+    "deadline": "2027-03-13T07:59:59Z",
+    "timing": "2027–28 applications • March 12 at 11:59 PM Pacific. The published amounts are historical estimates. Check the current brochure.",
+    "status": "open",
+    "opens": null,
+    "checked": "2026-12-30"
+  },
+  {
+    "id": "epic",
+    "title": "Pilot and aircraft mechanic awards",
+    "provider": "Epic Flight Academy",
+    "category": "High school",
+    "amount": "Check provider",
+    "eligibility": "U.S. high school students. Confirm the grade, training location and program requirements for your chosen track.",
+    "steps": [
+      "Choose pilot or mechanic training",
+      "Open the provider’s scholarship link and check the current application packet"
+    ],
+    "url": "https://epicflightacademy.com/flight-school-events/2027-aviation-scholarships/",
+    "deadline": "2027-10-01",
+    "timing": "Deadline announced. Opening date and cutoff time not confirmed.",
+    "status": "check",
+    "opens": null,
+    "checked": "2026-12-30"
+  },
+  {
+    "id": "ngpa",
+    "title": "Aviation scholarships",
+    "provider": "NGPA",
+    "category": "Advanced ratings",
+    "amount": "Varies by award",
+    "eligibility": "Aspiring aviators and aerospace professionals. Check each award for membership, training stage and other requirements.",
+    "steps": [
+      "Watch for the June 2027 announcement",
+      "Review the updated scholarship list when published"
+    ],
+    "url": "https://www.ngpa.org/scholarships",
+    "deadline": null,
+    "timing": "Next applications expected in June 2027. No confirmed closing date.",
+    "status": "upcoming",
+    "opens": null,
+    "checked": "2026-12-30"
+  },
+  {
+    "id": "eaa",
+    "title": "Flight Training Scholarships",
+    "provider": "EAA Aviation Foundation",
+    "category": "Flight training",
+    "amount": "Varies by award",
+    "eligibility": "Applicants 16 or older. International students need study eligibility in the U.S. or Canada. Individual criteria vary.",
+    "steps": [
+      "Check the next award list",
+      "Ask one non-relative character reference to submit the recommendation by the cutoff"
+    ],
+    "url": "https://www.eaa.org/eaa/learn-to-fly/scholarships/eaa-flight-training-scholarships",
+    "deadline": null,
+    "timing": "2026–27 cycle closed. Usual application window is October 1 – December 16.",
+    "status": "closed",
+    "opens": null,
+    "checked": "2026-12-30"
+  },
+  {
+    "id": "obap",
+    "title": "Aerospace scholarships",
+    "provider": "OBAP",
+    "category": "Flight training",
+    "amount": "Varies by award",
+    "eligibility": "Age 17 or older, with three full calendar months of active OBAP membership. Usually requires 10 verified OBAP volunteer hours and 20 outside volunteer hours. Check the student exceptions.",
+    "steps": [
+      "Verify membership dates and volunteer records",
+      "Register on AwardSpring with your OBAP email",
+      "Submit the general form and any extra requirements for matches"
+    ],
+    "url": "https://obap.org/outreach-programs/scholarships/",
+    "deadline": null,
+    "timing": "Next dates pending. Check membership lead time early.",
+    "status": "check",
+    "opens": null,
+    "checked": "2026-12-30"
+  }
+]
