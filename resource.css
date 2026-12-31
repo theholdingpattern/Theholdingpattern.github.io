@@ -28,4 +28,4 @@ summary{cursor:pointer;font-size:18px;padding:12px 0}details{border-top:1px soli
 progress{width:100%;height:9px;accent-color:#f21838;margin:14px 0}
 .read{max-width:780px;margin:auto}.read h2{margin:10px 0}.read p{line-height:1.65}
 .note{border-left:3px solid #ff4853;padding:10px 15px;background:#ffffff08;border-radius:0 9px 9px 0;margin:10px 0}
-@media(max-width:720px){.tiles{grid-template-columns:1fr}.panel,.card{padding:15px}.hero{padding:22px 0 11px}header img{width:46px}header a{font-size:15px}nav,.filters,.actions{gap:6px}nav a.btn,button,select,.btn{font-size:15px;padding:10px}h2{font-size:23px}.filters select{flex:1;min-width:0}}
+@media(max-width:720px){.tiles{grid-template-columns:1fr}.panel,.card{padding:15px}.hero{padding:22px 0 11px}header img{width:46px}header a{font-size:15px}nav,.filters,.actions{gap:6px}nav a.btn,button,select,.btn{font-size:15px;padding:10px}h2{font-size:23px}.filters input[type=search]{flex-basis:100%}.filters select{flex:1 1 auto;min-width:125px}.filters button{flex:auto}}
