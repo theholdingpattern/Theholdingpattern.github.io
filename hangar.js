@@ -3926,7 +3926,7 @@ function E_(ev){
  $o((bounds.bottom-ev.clientY)/bounds.height,second?2:twin()?1:0)
 }
 function setFlaps(){
- if(!Ge){flap=(flap+1)%4;Et('flaps').textContent='Flaps '+flap*10+'°'}
+ if(!Ge){effect(290,94,.42,.09,'triangle');flap=(flap+1)%4;Et('flaps').textContent='Flaps '+flap*10+'°'}
 }
 Et('flaps').onclick=setFlaps;
 Et('brake').onpointerdown=ev=>{ev.preventDefault();ev.currentTarget.setPointerCapture(ev.pointerId);braking=true};
@@ -3965,7 +3965,7 @@ Et('brake').onlostpointercapture=()=>braking=false;
             n.pointerId === e && ((e = null), i === Et("pad") && Jc());
           }));
   }
-  function Ko() {braking=false;
+  function Ko() {braking=false;mixAudio();
     ((fn = {}), Jc());
   }
   function fd(i) {
@@ -3997,13 +3997,11 @@ function addFlap(parent,sign,chord){
  flapMeshes.push(hinge)
 }
 const trainingField=['THP','','Coastal Field','Practice','',0,0,0,[['36',0,1250,42,0,0,0]]];
-let field=trainingField,strip=field[8][0],map3d=null,mapAPI,ground,runway,baseGroup,fieldTexture,
- leftPower=0,rightPower=0,flap=0,extension=0,stalled=false,landings=0,braking=false,autoClimb=false,wasAir=0,
- originLat=0,originLng=0,groundElevation=0;
+let field=trainingField,strip=field[8][0],ground,runway,baseGroup,fieldTexture,
+ leftPower=0,rightPower=0,flap=0,extension=0,stalled=false,landings=0,braking=false,autoClimb=false,wasAir=0;
 const twin=()=>ge[0]===2;
 function cleanMap(){
- if(map3d)map3d.remove();
- map3d=null;document.body.classList.remove('globe');le.visible=true;
+ le.visible=true;
  $e.background=new zt(10147071);$e.fog=new nr(11852527,.00032);
 }
 function pd(){
@@ -4014,108 +4012,214 @@ function pd(){
  Et('pattern').onclick=()=>{Oc=Et('assist').checked;Or=true;field=trainingField;strip=field[8][0];kr()};
  Et('roam').onclick=()=>{Oc=Et('assist').checked;Or=false;chooseField()};
 }
-function chooseField(){
- $c('Free Roam','Choose a departure',
- '<input id="airport" placeholder="Airport, city, code or Earth URL" aria-label="Search airports" autocomplete="off"><div id="matches"></div><div id="fieldInfo"></div><select id="strip" aria-label="Runway"></select><div id="preview"></div><details><summary>Choose using Google Earth</summary><p><a href="https://earth.google.com/web/" target="_blank" rel="noopener">Open Google Earth ↗</a> and center the airport. Paste the full URL containing @latitude,longitude or the coordinates above, then choose a nearby field.</p></details><select id="scenery" aria-label="Scenery"><option value="local">Simulated terrain</option><option value="google">Google Maps 3D satellite</option></select><p id="status"></p>',
- '<button id="begin" class="go">Line up</button><div class="row"><button id="modes">Change mode</button></div><p>Airport data from <a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a> • Game only</p>');
- Et('modes').onclick=pd;
- const search=Et('airport'),results=Et('matches'),sel=Et('strip'),scene=Et('scenery'),status=Et('status'),go=Et('begin');
- function pick(a){
- field=a;results.replaceChildren();search.value='';sel.replaceChildren();
- Et('fieldInfo').textContent=a[0]+' · '+a[2];
- const strips=a[8].length?a[8]:[['36',0,1500,35,0,0,0]];
- strips.forEach((r,i)=>sel.add(new Option('RWY '+r[0]+' · '+r[2]+' m'+(!r[4]&&!r[5]&&a!==trainingField?' · approximate':''),i)));
- sel.onchange=()=>{strip=strips[+sel.value];info()};sel.onchange();
- Et('preview').innerHTML=a===trainingField?'':'<a rel="noopener" target="_blank" href="https://earth.google.com/web/search/'+a[5]+','+a[6]+'">Preview in Google Earth ↗</a>';
- }
- function info(){
- const virtual=field===trainingField;
- scene.options[1].disabled=virtual||!window.THP_MAPS_KEY;
- if(scene.options[1].disabled)scene.value='local';
- status.textContent=scene.value==='google'?'Satellite scenery uses a flat runway elevation for physics. Hills and buildings are visual only.':(virtual?'Fictional practice airport.':"Generated landscape with the selected runway. "+(!window.THP_MAPS_KEY?'Google 3D needs a site API key.':''));
- if(strip[2]<500)status.textContent+=' Short strip • takeoff may require a lighter build.';
- }
- scene.onchange=info;pick(field);
- const fold=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- function findFields(){
- if(!window.airfields){results.textContent='Loading airport directory…';return}
- let term=fold(search.value.trim()),hits=[];
- const loc=term.replace(/%2c/g,',').match(/(?:@|^)(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
- if(loc&&Math.abs(+loc[1])<=90&&Math.abs(+loc[2])<=180){
- for(let a of airfields){
- const dlat=(a[5]-loc[1])*id,dlng=(a[6]-loc[2])*id;
- const d=12742*Math.asin(Math.sqrt(Math.sin(dlat/2)**2+Math.cos(loc[1]*id)*Math.cos(a[5]*id)*Math.sin(dlng/2)**2));
- if(d<250)hits.push([d,a])
- }
- hits.sort((a,b)=>a[0]-b[0]);
- }else if(term){
- for(let a of window.airfields){
- const codes=[a[0],a[1],a[9]].map(x=>x.toLowerCase());
- let rank=codes.includes(term)?0:codes.some(c=>c.startsWith(term))?1:fold(a[2]+' '+a[3]).includes(term)?2:3;
- if(rank<3)hits.push([rank,a]);
- }
- hits.sort((a,b)=>a[0]-b[0]);
- }
- results.replaceChildren();
- for(let a of (term?hits.slice(0,50).map(v=>v[1]):[trainingField,...['KJFK','KLAX','EGLL'].map(k=>airfields.find(a=>a[0]===k))]).filter(Boolean)){
- const b=document.createElement('button');b.textContent=(loc?hits.find(v=>v[1]===a)[0].toFixed(1)+' km · ':'')+a[0]+' · '+a[2]+' '+a[4];b.onclick=()=>pick(a);results.append(b)
- }
- if(!results.children.length)results.textContent='No matches. Try an airport code.';
- }
- search.oninput=findFields;search.onfocus=findFields;
- if(!window.airfields){
- results.textContent='Loading airport directory…';let script=document.createElement('script');script.src='airports.js';script.onload=()=>{if(search.isConnected){if(search.value||document.activeElement===search)findFields();else results.replaceChildren()}};script.onerror=()=>results.textContent='Directory unavailable. Coastal Field is ready.';document.head.append(script);
- }
- go.onclick=async()=>{
- if(search.value.trim()){if(results.firstElementChild)results.firstElementChild.click();else return}
- setOrigin();
- if(scene.value==='google'){
- go.disabled=true;status.textContent='Connecting to Google Maps…';
- try{
- if(!mapAPI)mapAPI=new Promise((resolve,reject)=>{
- let s=document.createElement('script');s.src='https://maps.googleapis.com/maps/api/js?v=weekly&loading=async&callback=thpReady&key='+encodeURIComponent(window.THP_MAPS_KEY);
- window.thpReady=()=>google.maps.importLibrary('maps3d').then(resolve,reject);
- window.gm_authFailure=()=>{reject(Error());mapError()};s.onerror=reject;document.head.append(s);
+// Runway endpoints in local metres east/south, rounded from OurAirports.
+// Airport surroundings and terminal buildings are stylized for gameplay.
+const hubs=[
+ ['KJFK','JFK','New York','Jamaica Bay • Crossing runways',0x8ca769,0,0,0,[
+ ['13R','31L',-3155,-995,651,1284,61],['04L','22R',-530,1940,1350,-1230,61],['13L','31R',-918,-2041,1689,-473,61],['04R','22L',761,1562,2061,-640,61]]],
+ ['KLAX','LAX','Los Angeles','Pacific coast • Parallel pairs',0xc3af78,0,0,0,[
+ ['25R','07L',2602,291,-1300,772,46],['25L','07R',2334,570,-1022,983,61],['24L','06R',824,-886,-2463,-480,46],['24R','06L',557,-1069,-2139,-736,46]]],
+ ['EGLL','LHR','London Heathrow','Reservoirs • Parallel runways',0x849d59,0,0,0,[
+ ['09L','27R',-2045,-750,1848,-771,50],['09R','27L',-1863,664,1791,644,50]]]
+];
+for(const airport of hubs){
+ airport.paths=airport[8];
+ airport[8]=airport.paths.flatMap(([a,b,x,z,u,v,w])=>{
+ const length=Math.hypot(u-x,v-z),course=(Math.atan2(u-x,z-v)/id+360)%360;
+ return [[a,course,length,w,x,z],[b,(course+180)%360,length,w,u,v]]
  });
- const {Map3DElement}=await Promise.race([mapAPI,new Promise((_,reject)=>setTimeout(reject,15000))]);
- if(!go.isConnected||!_n||scene.value!=='google')return;
- setOrigin();
- map3d=new Map3DElement({mode:'SATELLITE',defaultUIHidden:true,cameraPosition:{lat:originLat,lng:originLng,altitude:groundElevation+8},heading:strip[1],tilt:78,range:500});
- map3d.addEventListener('gmp-error',mapError);Et('earth').append(map3d);document.body.classList.add('globe');
- le.visible=false;$e.background=null;$e.fog=null;Xo.setClearColor(0,0);
- }catch{cleanMap();scene.value='local';status.textContent='Google Maps unavailable. Line up with simulated terrain instead.';return}
- finally{go.disabled=false}
+}
+let district,city,blocks=[],preview,selectedHub=0;
+function drawPlan(canvas,airport,chosen,aircraft=false){
+ const c=canvas.getContext('2d'),size=canvas.width;
+ c.setTransform(1,0,0,1,0,0);c.fillStyle='#101e2c';c.fillRect(0,0,size,canvas.height);
+ const [,,length,width,x,z]=chosen,angle=chosen[1]*id;
+ let px=x+Wt.x*Math.cos(angle)-Wt.z*Math.sin(angle),pz=z+Wt.x*Math.sin(angle)+Wt.z*Math.cos(angle);
+ let scale=size/Math.max(7850,aircraft?Math.hypot(px,pz)*2.25:0);
+ c.translate(size/2,canvas.height/2);c.scale(scale,scale);
+ c.strokeStyle='#223649';c.lineWidth=1/scale;
+ for(let i=-4;i<=4;i++){c.beginPath();c.moveTo(i*900,-4000);c.lineTo(i*900,4000);c.moveTo(-4000,i*900);c.lineTo(4000,i*900);c.stroke()}
+ for(const [a,b,X,Z,U,V] of airport.paths){
+ c.strokeStyle=[a,b].includes(chosen[0])?'#62efcc':'#90a6b9';c.lineWidth=aircraft?95:70;c.beginPath();c.moveTo(X,Z);c.lineTo(U,V);c.stroke()
  }
- kr();
+ c.translate(aircraft?px:x,aircraft?pz:z);c.rotate(angle+(aircraft?Yn:0));c.scale(1/scale,1/scale);c.fillStyle='#ff504f';c.beginPath();c.moveTo(0,-18);c.lineTo(13,14);c.lineTo(0,8);c.lineTo(-13,14);c.closePath();c.fill();
+}
+function chooseField(){
+ $c('Free Roam • 3 destinations','Where do you want to fly?',
+ '<div id="cities">'+hubs.map((a,i)=>'<button data-city="'+i+'">'+a[1]+'<span>'+a[2]+'</span></button>').join('')+'</div><canvas id="plan" width="720" height="400" aria-label="Runway layout, north up"></canvas><div id="place"></div><select id="strip" aria-label="Departure runway"></select>',
+ '<button id="begin" class="go">Line up</button><div class="row"><button id="modes">Change mode</button></div><small class="credit">Simulated scenery • Runways based on OurAirports</small>');
+ Et('modes').onclick=pd;
+ const sel=Et('strip');
+ function choose(i){
+ selectedHub=i;field=hubs[i];sel.replaceChildren();
+ Et('cities').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ Et('place').textContent=field[3];
+ field[8].forEach(([n,h,l],j)=>sel.add(new Option('Runway '+n+'   ·   '+Math.round(l*3.28084).toLocaleString('en-US')+' ft',j)));
+ sel.onchange=()=>{strip=field[8][+sel.value];drawPlan(Et('plan'),field,strip);Et('begin').textContent='Line up on '+strip[0]+'  ›'};
+ sel.onchange()
  }
+ Et('cities').onclick=e=>{let b=e.target.closest('button');if(b)choose(+b.dataset.city)};
+ choose(selectedHub);Et('begin').onclick=kr
 }
-function mapError(){
- if(!map3d)return;cleanMap();if(_n&&!Ge){Qo();Et('modal').querySelector('p').textContent='Google Maps unavailable. Resume with simulated terrain.'}
+Et('mapToggle').onclick=()=>{Et('radar').hidden=!Et('radar').hidden;Et('mapToggle').setAttribute('aria-pressed',!Et('radar').hidden)};
+function setAirport(){
+ const active=field!==trainingField;
+ Et('mapToggle').hidden=!active;Et('radar').hidden=true;Et('mapToggle').setAttribute('aria-pressed',false);
+ if(!district){
+ district=sheet(2048,2048);district.material.map.anisotropy=2;district.scale.set(12288,12288,1);district.material.depthWrite=false;district.renderOrder=-15;
+ city=Te(le,0,0,0);
+ }
+ district.visible=city.visible=active;runway.renderOrder=-5;
+ if(!active)return;
+ let h=strip[1]*id,x=strip[4],z=strip[5];
+ city.position.set(-x*Math.cos(h)-z*Math.sin(h),0,x*Math.sin(h)-z*Math.cos(h));city.rotation.y=h;
+ district.position.copy(city.position);district.rotation.set(-Math.PI/2,h,0,'YXZ');
+ if(preview===field)return;
+ preview=field;city.clear();blocks=[];
+ const c=district.material.map.image.getContext('2d',{willReadFrequently:true}),ny=field===hubs[0],la=field===hubs[1];
+ let seed=1827+selectedHub*397;
+ const random=()=>((seed=seed*16807%2147483647)/2147483647);
+ c.setTransform(1/6,0,0,1/6,1024,1024);
+ const rect=(x,z,w,d,color)=>{c.fillStyle=color;c.fillRect(x-w/2,z-d/2,w,d)};
+ const lake=(x,z,w,d,angle=0)=>{c.beginPath();c.ellipse(x,z,w,d,angle,0,Math.PI*2);c.fillStyle='#326c84';c.fill();c.strokeStyle='#b0b38e';c.lineWidth=28;c.stroke()};
+ const line=(x,z,u,v,w,color)=>{c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.moveTo(x,z);c.lineTo(u,v);c.stroke()};
+ const box=(x,z,w,d,height,color)=>{Ht(city,color,x,height/2,z,w,height,d);blocks.push([x,z,w/2,d/2,height]);rect(x+height*.3,z+height*.28,w,d,'#37424e88')};
+ const grass='#'+field[4].toString(16);
+ rect(0,0,12288,12288,grass);
+ for(let i=-20;i<=20;i++)for(let j=-20;j<=20;j++){
+ let X=i*310,Z=j*310;
+ if(!la&&!ny&&random()<.45){rect(X,Z,304,304,random()<.5?'#879f61':'#a8aa70');continue}
+ rect(X,Z,300,300,la?'#bcb29d':'#929789');
+ for(let k=0;k<12;k++)rect(X+random()*264-132,Z+random()*264-132,20+random()*35,22,random()>.5?'#d7cebb':'#737a72')
+ }
+ if(la){
+ c.save();c.translate(-3330,0);c.rotate(-.13);rect(-2090,0,4280,15000,'#dec994');rect(-2190,0,4260,15000,'#337e99');rect(-2220,0,4190,15000,'#285b7d');c.restore();
+ line(2600,-6200,3750,6200,110,'#747674');
+ }else if(ny){
+ lake(-3350,3840,4900,3900,-.18);lake(2380,3950,1600,2750,-.3);
+ for(let i=0;i<17;i++)rect(-4900+random()*5600,2700+random()*2600,150+random()*390,140+random()*315,'#718758')
+ }else{
+ lake(-3400,1710,690,1050,.18);lake(-1920,2530,620,480);lake(-3200,3890,770,880,-.4);
+ line(-2580,-6400,-2540,6400,92,'#717976');line(-6200,-1870,6200,-1680,95,'#797d74')
+ }
+ const cx=ny?-430:0,cz=ny?-620:0;
+ if(ny){c.save();c.translate(-560,-180);c.rotate(.54);rect(0,0,4630,2900,grass);c.restore()}
+ else rect(0,-35,la?5480:4600,la?1800:1850,grass);
+ for(const [a,b,X,Z,U,V] of field.paths){
+ const dx=U-X,dz=V-Z,len=Math.hypot(dx,dz),side=(cx-X)*(-dz)+(cz-Z)*dx>0?1:-1;
+ c.save();c.translate(X,Z);c.rotate(Math.atan2(dz,dx));
+ rect(len/2,0,len+145,215,grass);
+ rect(len/2,side*98,len,29,'#737978');rect(len/2,side*98,len,5,'#eabd62');
+ for(let s=65;s<len;s+=380){rect(s,side*49,30,100,'#767876');rect(s,side*49,4,100,'#e7bd5b')}
+ c.restore()
+ }
+ rect(cx,cz,ny?940:2600,ny?590:640,'#9a9c97');
+ for(let i=-2;i<=2;i++){
+ const X=cx+i*(ny?164:475),Z=cz+i*(ny?93:la?-47:0);
+ box(X,Z,ny?112:275,87,22,0xcbd2d2);
+ for(let side of [-1,1]){
+ box(X,Z+side*101,46,143,13,0x98aaba);
+ for(let j=0;j<3;j++)for(let sign of [-1,1])rect(X+sign*54,Z+side*(65+j*43),48,6,'#f0ca70')
+ }
+ }
+ let tx=cx+(ny?80:195),tz=cz-80;
+ box(tx,tz,18,18,71,0xe3ddd0);me(city,0x354b5e,tx,75,tz,23,12,'y',1.45,9);me(city,Le,tx,82,tz,32,3);me(city,Le,tx,92,tz,1.4,18);
+ for(let i=0;i<49;i++){
+ let X=random()*8300-4150,Z=-2550-random()*2350;
+ if(la&&X< -2540)continue;
+ box(X,Z,45+random()*104,80,(ny?215:la?105:44)*random()+12,[0x889da6,0xb0adb0,0x627985,0xc9c1ae][i%4])
+ }
+ for(let [a,b,X,Z,U,V,w] of field.paths){
+ const len=Math.hypot(U-X,V-Z);
+ c.save();c.translate(X,Z);c.rotate(Math.atan2(V-Z,U-X));rect(len/2,0,len,w,'#393f48');
+ for(let side of [-1,1])rect(len/2,side*(w/2-4),len,4,'#ecebe2');
+ for(let k=120;k<len-100;k+=80)rect(k,0,40,5,'#faf9ea');
+ for(let j=0;j<2;j++){for(let s=-15;s<=15;s+=10)rect(31,s,40,5,'#fff');c.save();c.translate(83,0);c.rotate(Math.PI/2);c.fillStyle='#fff';c.font='bold 22px Arial';c.textAlign='center';c.fillText(j?b:a,0,7,38);c.restore();c.translate(len,0);c.rotate(Math.PI)}
+ c.restore()
+ }
+ district.material.map.needsUpdate=true
 }
-function setOrigin(){
- let offset=strip[4]||strip[5]?0:-strip[2]/2;
- originLat=strip[4]||strip[5]?strip[4]:field[5];originLng=strip[4]||strip[5]?strip[5]:field[6];
- groundElevation=(strip[6]||field[7])*.3048;
- let p=geo(0,-offset);originLat=p.lat;originLng=p.lng;
+function airportHit(){
+ if(!city.visible)return false;
+ let h=strip[1]*id,x=strip[4]+Wt.x*Math.cos(h)-Wt.z*Math.sin(h),z=strip[5]+Wt.x*Math.sin(h)+Wt.z*Math.cos(h);
+ return blocks.some(([a,b,w,d,height])=>Wt.y<height&&Math.abs(x-a)<w&&Math.abs(z-b)<d)
 }
-function geo(x,z){
- let h=strip[1]*id,lat=originLat*id,d=Math.hypot(x,z)/6371000,b=h+Math.atan2(x,-z);
- let y=Math.asin(Math.sin(lat)*Math.cos(d)+Math.cos(lat)*Math.sin(d)*Math.cos(b));
- return {lat:y/id,lng:((originLng+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(lat),Math.cos(d)-Math.sin(lat)*Math.sin(y))/id+540)%360)-180}
+let soundOn=true,ctxAudio,masterSound,motors=[],windGain,alarmGain,rumble;
+try{soundOn=localStorage.getItem('thp.sound')!=='off'}catch{}
+function audioLabel(){
+ Et('mute').textContent=soundOn?'Sound on':'Muted';Et('mute').setAttribute('aria-pressed',soundOn)
 }
+function startSound(){
+ if(!soundOn)return;
+ try{
+ if(ctxAudio){ctxAudio.resume();return}
+ const ac=ctxAudio=new (window.AudioContext||window.webkitAudioContext)();
+ masterSound=ac.createGain();masterSound.gain.value=.56;masterSound.connect(ac.destination);
+ const buffer=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),samples=buffer.getChannelData(0);
+ for(let j=0;j<samples.length;j++)samples[j]=Math.random()*2-1;
+ const gain=to=>{let g=ac.createGain();g.gain.value=0;g.connect(to);return g};
+ function noise(to,freq,kind='lowpass'){
+ let src=ac.createBufferSource(),filter=ac.createBiquadFilter(),vol=gain(to);
+ src.buffer=buffer;src.loop=true;filter.type=kind;filter.frequency.value=freq;src.connect(filter).connect(vol);src.start();return vol
+ }
+ for(let k=0;k<2;k++){
+ const pan=ac.createStereoPanner(),body=gain(pan);pan.connect(masterSound);
+ const notes=[1,2,3,4,6,8,12].map((v,j)=>{
+ let osc=ac.createOscillator(),g=ac.createGain();g.gain.value=[.18,.47,.26,.15,.13,.075,.04][j];osc.connect(g).connect(body);osc.start();return osc
+ });
+ const hiss=noise(body,500);hiss.gain.value=.86;motors.push({pan,notes,body})
+ }
+ windGain=noise(masterSound,1200);rumble=noise(masterSound,180);
+ alarmGain=gain(masterSound);let horn=ac.createOscillator();horn.frequency.value=845;horn.type='triangle';horn.connect(alarmGain);horn.start();ac.resume()
+ }catch{soundOn=false;audioLabel()}
+}
+function effect(freq,end,duration,volume=.14,type='sine'){
+ if(!soundOn||!masterSound||Ge)return;
+ const a=ctxAudio,t=a.currentTime,osc=a.createOscillator(),g=a.createGain();
+ osc.type=type;osc.frequency.setValueAtTime(freq,t);osc.frequency.exponentialRampToValueAtTime(end,t+duration);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ osc.connect(g).connect(masterSound);osc.start();osc.stop(t+duration+.01);osc.onended=()=>{osc.disconnect();g.disconnect()}
+}
+function mixAudio(){
+ if(!masterSound)return;
+ const t=ctxAudio.currentTime;
+ function set(p,v,tau=.08){if(p.thp===v)return;p.thp=v;p.setTargetAtTime(v,t,tau)}
+ if(revTime&&(_n||performance.now()>=revTime)){revTime=0;Et('listen').textContent='Test engine'}
+ const active=soundOn&&(revTime||(_n&&!Ge&&mn!=='ready'&&mn!=='done'));
+ set(masterSound.gain,active?.57:0,.025);
+ if(!active)return;
+ motors.forEach(({pan,notes,body},k)=>{
+ const power=revTime?Math.round(80*Math.sin((revTime-performance.now())*Math.PI/3200)**2)/100:k?rightPower:leftPower,rate=12+power*(ge[0]===1?30:33)+k*.42;
+ set(pan.pan,twin()?(k?.59:-.59):0);
+ set(body.gain,k&&!twin()?0:(twin()?.36:.51)*(.33+.67*power));
+ notes.forEach((osc,j)=>set(osc.frequency,rate*[1,ge[0]===1?3:2,ge[2]+2,4,6,8,12][j],.19));
+ });
+ set(windGain.gain,revTime?0:Math.min(.31,Math.floor(be)/535));set(rumble.gain,!revTime&&mn==='roll'?Math.min(.6,Math.round(be)/130):0);
+ set(alarmGain.gain,!revTime&&mn==='air'&&(stalled||Et('coach').textContent.startsWith('Stall warning'))?.105:0,.03);
+}
+audioLabel();
+Et('mute').onclick=()=>{soundOn=!soundOn;audioLabel();if(soundOn)startSound();mixAudio();try{localStorage.setItem('thp.sound',soundOn?'on':'off')}catch{}};
+let revTime=0;
+Et('listen').onclick=()=>{
+ if(!soundOn)Et('mute').click();
+ startSound();
+ if(!masterSound)return;
+ revTime=revTime?0:performance.now()+3200;
+ Et('listen').textContent=revTime?'Stop sound':'Test engine';
+};
 function kr(){
  Ge=false;Ko();Et('modal').hidden=true;Et('launch').hidden=false;Et('flight').classList.toggle('twin',twin());
  Et('right').hidden=!twin();Et('throttle').setAttribute('aria-label',twin()?'Left throttle':'Throttle');Et('throttle').querySelector('small').textContent=twin()?'Left':'Power';
  Et('score').nextElementSibling.textContent=Or?'Rings':'Landings';
  be=Yn=dn=_i=Lr=Cs=Ps=Zc=landings=flap=extension=wasAir=0;
  stalled=braking=false;autoClimb=Oc;$o(0);mn='ready';Wt.set(0,.08,-Math.min(18,strip[2]*.04));Rs=1;
- setOrigin();paintStrip();baseGroup.visible=field===trainingField;
+ setAirport();paintStrip();baseGroup.visible=field===trainingField;
  Ls.forEach((a,j)=>a.visible=Or&&j<2);gd(0);fd(field[0]+' • RWY '+strip[0]+' • Lift off at '+Math.ceil(qc.stall*1.2)+' kt');
 }
-  function md() {
+  function md() {startSound();
     mn === "ready" && !Ge && ((mn = "roll"), $o(1), (Et("launch").hidden = !0));
   }
-  function w_() {cleanMap();
+  function w_() {cleanMap();city.visible=district.visible=false;
     ((_n = !1),
       (Ge = !0),
       (kc.opacity = 1),
@@ -4276,18 +4380,18 @@ function gd(i){
  if(Wt.y<=.081){
  let good=!stalled&&Math.abs(_i)<.21&&Math.abs(Lr)<(ge[3]===2?4.5:3.2)&&be<t.stall*1.95&&Rs>.8;
  if(!good)return As('Hard landing','Try a shallower descent, less speed and level wings.');
- if(Or)return As(onStrip?'Touchdown':'Outside the runway','You cleared '+Ps+' of 10 rings. '+(onStrip?'Runway 36 • '+Math.round(be)+' kt':'Aim for the centerline on final.'));
- mn='roll';Wt.y=.08;Lr=0;dn=_i=0;landings++;message='Touchdown • Add power for a touch-and-go';
+ if(Or){effect(115,35,.42,.48,"triangle");return As(onStrip?'Touchdown':'Outside the runway','You cleared '+Ps+' of 10 rings. '+(onStrip?'Runway 36 • '+Math.round(be)+' kt':'Aim for the centerline on final.'));}
+ mn='roll';Wt.y=.08;Lr=0;dn=_i=0;landings++;effect(115,35,.42,.48,'triangle');message='Touchdown • Add power for a touch-and-go';
  }
  }
  Wt.x+=Math.sin(Yn)*be*.5144*i;Wt.z-=Math.cos(Yn)*be*.5144*i;
- if(baseGroup.visible&&Uc.some(([x,z,w,d,h])=>Math.abs(Wt.x-x)<w&&Math.abs(Wt.z-z)<d&&Wt.y<h))return As('Flight ended','Avoid the airport buildings.');
+ if(airportHit()||baseGroup.visible&&Uc.some(([x,z,w,d,h])=>Math.abs(Wt.x-x)<w&&Math.abs(Wt.z-z)<d&&Wt.y<h))return As('Flight ended','Avoid the airport buildings.');
  if(Or&&mn==='air'&&Cs<Ls.length){
  let [x,y,z,h,leg]=circuit[Cs],dx=x-Wt.x,dz=z-Wt.z,dy=y-Wt.y;
  let ahead=dx*Math.sin(h*id)-dz*Math.cos(h*id),lateral=dx*Math.cos(h*id)+dz*Math.sin(h*id);
  let angle=Math.atan2(dx,-dz)-Yn,err=Math.round(Math.atan2(Math.sin(angle),Math.cos(angle))/id);
  if(ahead<=0){
- if(Math.hypot(lateral,dy)<=62)Ps++;
+ if(Math.hypot(lateral,dy)<=62){Ps++;effect(635,1160,.28)}
  Ls[Cs++].visible=false;if(Ls[Cs+1])Ls[Cs+1].visible=true;
  }else if(!message)message=leg+' '+(Cs+1)+'/10 • '+(Math.abs(err)<3?'Ahead':(err<0?'Left ':'Right ')+Math.abs(err)+'°')+' • '+Math.round(y*3.281)+' ft • '+Math.round(ahead)+' m';
  }
@@ -4332,11 +4436,7 @@ function gd(i){
         ((Math.round(Yn / id+strip[1]) % 360) + 360) % 360 || 360,
       ).padStart(3, "0")),
       (Et("score").textContent = Or ? Ps + "/10" : landings));
-    if(map3d){
- const tilt=En(90+Math.atan2(Cc.y-Ac.y,a+6)/id,35,89);
- map3d.heading=(Yn/id+strip[1]+360)%360;map3d.tilt=tilt;
- map3d.cameraPosition={...geo(Ac.x,Ac.z),altitude:groundElevation+Ac.y};
- }
+    if(!Or&&!Et('radar').hidden)drawPlan(Et('radar'),field,strip,true);
   }
   Jo();
   Zo();
@@ -4367,7 +4467,7 @@ function gd(i){
         (ye.position.y = Math.max(0.092, ye.position.y)),
         ye.lookAt(Wo));
     }
-    (Xo.render($e, ye), requestAnimationFrame(_d));
+    mixAudio();(Xo.render($e, ye), requestAnimationFrame(_d));
   }
   requestAnimationFrame(_d);
 })();

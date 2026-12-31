@@ -40,15 +40,12 @@ aside{padding:18px;display:flex;flex-direction:column;gap:14px}#parts{display:gr
 .popup .route{display:block;width:100%;padding:13px;text-align:left;margin:9px 0;border-radius:12px;font-size:18px;background:#1c2939}
 .route span{display:block;font:14px/1.45 system-ui;color:#c6d6e6;margin-top:4px}
 .route:hover,.route:focus{border-color:#65e2ce}
-#airport{width:100%;padding:11px;background:#080e17;color:white;border:1px solid #65788a;border-radius:9px;font-size:16px}
-#matches{max-height:135px;overflow:auto;touch-action:pan-y}#matches button{width:100%;text-align:left;padding:9px}
-#fieldInfo{margin:8px 0;color:#82ead3}#modal a{color:#8ddced}#modal label{font-size:14px}
 #flight:has(#modal:not([hidden])){touch-action:pan-y}
 #modal:not([hidden])~*{display:none}
 #flight:has(#modal:not([hidden]))>:not(#modal){visibility:hidden}
-#earth{position:absolute;inset:0;z-index:-2}
-#earth>*{width:100%;height:100%}
-.globe #flight{bottom:36px}.globe #screen{pointer-events:none}
+
+
+
 #aux{position:absolute;bottom:var(--b);left:calc(var(--l) + var(--stick) + 5px);display:grid;gap:5px}
 #aux button{padding:5px 3px;background:#081828dc;min-height:42px;width:60px;font-size:13px;touch-action:none}
 #flight.twin #throttle,#flight.twin #right{width:52px}
@@ -57,14 +54,26 @@ aside{padding:18px;display:flex;flex-direction:column;gap:14px}#parts{display:gr
 #coach.warn{background:#a41123;color:white}
 @media(max-width:340px){#flight{--stick:102px;--l:6px;--r:6px}}
 @media(max-height:510px){#aux{bottom:var(--b)}#launch{width:144px;left:56%}}
-@media(max-height:380px){#flight{--stick:102px}.globe #flight{--b:3px}}
+@media(max-height:380px){#flight{--stick:102px}}
+#cities{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#cities button{padding:10px 1px;font-size:20px;border-radius:10px;background:#223145}
+#cities button[aria-pressed=true],#mapToggle[aria-pressed=true]{background:#124747;color:#85ffde;border-color:#58f1c2}
+#cities span{display:block;font:12px/1.5 system-ui}
+#plan{width:100%;height:min(23vh,178px);object-fit:contain;background:#101e2c;margin:10px 0 3px;border-radius:10px}
+#place{font-size:14px;color:#b7d9ed}#strip{padding:9px}
+.credit{display:block;text-align:center;margin-top:9px;font-size:10px}
+#utility{position:absolute;top:calc(var(--t) + 111px);right:var(--r);display:flex;gap:4px}
+#utility button{font-size:13px;padding:7px;background:#06121fd9}
+#radar{position:absolute;right:var(--r);top:calc(var(--t) + 148px);width:min(32vw,150px);border-radius:14px;border:1px solid #9fbac9;pointer-events:none}
+@media(orientation:landscape) and (max-height:550px){#utility{top:calc(var(--t) + 57px)}#radar{top:calc(var(--t) + 94px);width:clamp(70px,26vh,135px)}.coach{max-width:52%}}
+@media(max-height:400px){#radar{right:calc(var(--r) + 114px);width:78px}}
 </style></head>
 <body><main><header><a href="index.html"><img src="hangar-logo.svg" alt="">The Holding Pattern <span> / Hangar 01</span></a><a href="flight-deck.html">‹ Flight Deck</a></header>
-<div id="shop"><section id="stage" aria-label="Airplane viewer"><div id="earth"></div><canvas id="screen"></canvas>
+<div id="shop"><section id="stage" aria-label="Airplane viewer"><canvas id="screen"></canvas>
 <div id="overlay"><div class="row"><div><small id="serial">THP • 01</small><h1 id="name">Build Your Own Airplane</h1></div><button id="zoom">Full view</button></div>
-<div><div id="views"><button id="hood">Open engine</button><button id="side">Side</button><button id="top">Top</button><button id="spin">Rotate</button></div><p id="drag">Drag to orbit • Pinch or scroll to zoom</p></div></div>
+<div><div id="views"><button id="hood">Open engine</button><button id="side">Side</button><button id="top">Top</button><button id="listen">Test engine</button><button id="spin">Rotate</button></div><p id="drag">Drag to orbit • Pinch or scroll to zoom</p></div></div>
 <div id="flight" hidden><div class="hud"><button id="pause" aria-label="Pause flight">Pause</button><div class="glass"><div><b id="speed">0</b><small>KT</small></div><div><b id="alt">0</b><small>FT AGL</small></div><div><b id="hdg">000</b><small>HDG</small></div><div><b id="score">0/5</b><small>Gates</small></div></div><button id="reset">Reset</button></div>
-<div class="coach" id="coach"></div>
+<div id="utility"><button id="mute" aria-label="Toggle flight sound">Sound on</button><button hidden id="mapToggle">Map</button></div><canvas hidden id="radar" width="320" height="320" aria-label="North-up airport map"></canvas><div class="coach" id="coach"></div>
 <div id="pad" role="group" aria-label="Drag left or right to bank. Pull down to climb, push up to descend."><span>DOWN</span><span>UP</span><span>L</span><span>R</span><div id="knob"></div></div>
 <div id="throttle" role="slider" aria-label="Throttle" aria-valuemin="0" aria-valuemax="100" tabindex="0"><b id="power"></b><div id="rail"><div id="fill"></div><div id="lever"></div></div><small>Power</small></div>
 <div hidden id="right" role="slider" aria-label="Right throttle" aria-valuemin="0" aria-valuemax="100" tabindex="0"><b id="powerR"></b><div id="railR"><div id="fillR"></div><div id="leverR"></div></div><small>Right</small></div>
@@ -73,4 +82,4 @@ aside{padding:18px;display:flex;flex-direction:column;gap:14px}#parts{display:gr
 <div id="failure" hidden>3D graphics couldn’t start. Enable WebGL or open the <a href="flight-deck.html#builder-2d" style="color:#ff9494">lightweight builder</a>.</div></section>
 <aside><div class="row"><small>Configure</small><button id="undo">Reset build</button></div><div id="parts"></div><h2 id="section"></h2><div id="choices"></div><div id="spec" aria-live="polite"></div><div class="measures" id="totals"></div><button class="go" id="fly">Fly this airplane ›</button></aside></div>
 <footer><span>Fictional designs and simplified flight physics • All specifications are simulated. For play only.</span><a href="flight-deck.html#builder-2d">Classic 2D builder ›</a></footer></main>
-<script src="maps-config.js"></script><script src="hangar.js?v=flight3" onerror="document.getElementById('failure').hidden=false"></script></body></html>
+<script src="hangar.js?v=hubs5" onerror="document.getElementById('failure').hidden=false"></script></body></html>
