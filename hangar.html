@@ -20,34 +20,57 @@ aside{padding:18px;display:flex;flex-direction:column;gap:14px}#parts{display:gr
 .flying{overflow:hidden;overscroll-behavior:none}.flying header,.flying aside,.flying footer,.flying #overlay{display:none}.flying #stage{position:fixed;inset:0;width:100%;height:100dvh;border:0;border-radius:0;min-height:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 #flight{position:absolute;inset:0;touch-action:none;--l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right));--b:max(16px,env(safe-area-inset-bottom));--t:max(10px,env(safe-area-inset-top));--stick:clamp(118px,32vmin,168px)}
 .hud{position:absolute;top:var(--t);left:var(--l);right:var(--r);align-items:stretch}
-.hud button,.glass,#pad,#throttle,.coach{background:#06121fd9;border:1px solid #dfedff4d;border-radius:14px;box-shadow:0 2px 8px #00142625}
+.hud button,.glass,#pad,:is(#throttle,#right),.coach{background:#06121fd9;border:1px solid #dfedff4d;border-radius:14px;box-shadow:0 2px 8px #00142625}
 .hud button{min-width:48px}.glass{display:flex;gap:clamp(10px,3vw,32px);align-items:center;padding:8px 14px;text-align:center;font:700 21px/1 Barlow,Arial;font-variant-numeric:tabular-nums}
 .glass small{display:block;margin-top:4px;font-size:10px;color:#bcd5ea;letter-spacing:1px}
 .coach{position:absolute;top:calc(var(--t) + 68px);left:50%;transform:translateX(-50%);padding:7px 13px;font:700 15px Barlow,Arial;color:#fff7ce;width:max-content;max-width:92%;text-align:center;pointer-events:none}
-#pad,#throttle{position:absolute;bottom:var(--b);touch-action:none;cursor:pointer}
+#pad,:is(#throttle,#right){position:absolute;bottom:var(--b);touch-action:none;cursor:pointer}
 #pad{left:var(--l);width:var(--stick);height:var(--stick);border-radius:50%;background:radial-gradient(#08233b80,#071624d6),linear-gradient(90deg,transparent 49%,white 50%,transparent 51%),linear-gradient(0deg,transparent 49%,white 50%,transparent 51%);border:2px solid #ffffff96}
 #pad:after{content:'';position:absolute;inset:24%;border:1px solid #ffffff66;border-radius:50%}
 #pad span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 11px Barlow;letter-spacing:1px}#pad span:first-child{top:11%}#pad span:nth-child(2){top:89%}#pad span:nth-child(3){left:10%}#pad span:nth-child(4){left:90%}
 #knob{position:absolute;inset:32%;border-radius:50%;background:radial-gradient(circle at 34% 25%,#ff7477,#dc0a20 65%);border:2px solid white;box-shadow:0 4px 10px #05081199;z-index:2}
-#throttle{right:var(--r);width:73px;height:calc(var(--stick) + 22px);background:#071624b8}
-#throttle b,#throttle small{position:absolute;left:0;width:100%;text-align:center;font:700 14px Barlow;top:6px;color:#fff}#throttle small{top:auto;bottom:6px;font-size:10px;letter-spacing:1px}
-#rail{position:absolute;inset:33px 31px 30px;background:#ffffff47;border-radius:6px}#fill{background:#68e9ce;border-radius:6px;position:absolute;bottom:0;width:100%}#lever{position:absolute;width:54px;left:50%;height:25px;border-radius:8px;background:#eff6ff;transform:translate(-50%,50%);border:3px solid #8eabc0;box-shadow:0 2px 5px #0006}
+:is(#throttle,#right){right:var(--r);width:73px;height:calc(var(--stick) + 22px);background:#071624b8}
+:is(#throttle,#right) b,:is(#throttle,#right) small{position:absolute;left:0;width:100%;text-align:center;font:700 14px Barlow;top:6px;color:#fff}:is(#throttle,#right) small{top:auto;bottom:6px;font-size:10px;letter-spacing:1px}
+:is(#rail,#railR){position:absolute;inset:33px 31px 30px;background:#ffffff47;border-radius:6px}:is(#fill,#fillR){background:#68e9ce;border-radius:6px;position:absolute;bottom:0;width:100%}:is(#lever,#leverR){position:absolute;width:54px;left:50%;height:25px;border-radius:8px;background:#eff6ff;transform:translate(-50%,50%);border:3px solid #8eabc0;box-shadow:0 2px 5px #0006}
 #launch{position:absolute;width:min(235px,70vw);bottom:calc(var(--b) + var(--stick) + 32px);left:50%;transform:translateX(-50%);box-shadow:0 6px 18px #0005}
 @media(max-width:850px){#shop{display:block}#stage{height:clamp(278px,42svh,480px);min-height:0;position:sticky;top:0;z-index:3}aside{margin-top:8px;padding:13px;gap:10px}#parts{grid-template-columns:repeat(6,1fr);gap:4px}#parts button{font-size:13px;padding:2px}header{height:51px}header a{font-size:15px;gap:6px}header img{width:47px;height:34px}header span{display:none}#overlay{padding:12px}#views{gap:4px}#views button,#zoom{font-size:13px;padding:6px 10px}#drag{display:none}#overlay h1{font-size:23px}#spec{min-height:0}aside .go{position:sticky;bottom:5px}aside{overflow:visible}#parts button{min-width:0}#parts{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:520px){.glass{font-size:17px;gap:12px;padding:8px 10px;flex:1;justify-content:space-around}.glass small{font-size:9px}.hud{gap:5px}.hud button{padding:5px;font-size:14px}.coach{top:calc(var(--t) + 56px);font-size:14px}#views button{padding:4px 7px}}
 @media(max-height:510px){#stage{position:relative}.popup{max-height:94dvh;overflow:auto;padding:12px}.popup h2{font-size:22px}.popup p{margin:5px 0;font-size:13px}#launch{bottom:var(--b);width:180px}.coach{top:calc(var(--t) + 56px);font-size:13px}.glass{font-size:16px}.glass small{font-size:9px}}
+.popup{max-height:94dvh;overflow:auto;touch-action:pan-y;width:min(430px,95%);background:#101720fa}
+.popup .route{display:block;width:100%;padding:13px;text-align:left;margin:9px 0;border-radius:12px;font-size:18px;background:#1c2939}
+.route span{display:block;font:14px/1.45 system-ui;color:#c6d6e6;margin-top:4px}
+.route:hover,.route:focus{border-color:#65e2ce}
+#airport{width:100%;padding:11px;background:#080e17;color:white;border:1px solid #65788a;border-radius:9px;font-size:16px}
+#matches{max-height:135px;overflow:auto;touch-action:pan-y}#matches button{width:100%;text-align:left;padding:9px}
+#fieldInfo{margin:8px 0;color:#82ead3}#modal a{color:#8ddced}#modal label{font-size:14px}
+#flight:has(#modal:not([hidden])){touch-action:pan-y}
+#modal:not([hidden])~*{display:none}
+#flight:has(#modal:not([hidden]))>:not(#modal){visibility:hidden}
+#earth{position:absolute;inset:0;z-index:-2}
+#earth>*{width:100%;height:100%}
+.globe #flight{bottom:36px}.globe #screen{pointer-events:none}
+#aux{position:absolute;bottom:var(--b);left:calc(var(--l) + var(--stick) + 5px);display:grid;gap:5px}
+#aux button{padding:5px 3px;background:#081828dc;min-height:42px;width:60px;font-size:13px;touch-action:none}
+#flight.twin #throttle,#flight.twin #right{width:52px}
+#flight.twin #throttle{right:calc(var(--r) + 55px)}
+.twin :is(#rail,#railR){left:22px;right:22px}.twin :is(#lever,#leverR){width:42px}
+#coach.warn{background:#a41123;color:white}
+@media(max-width:340px){#flight{--stick:102px;--l:6px;--r:6px}}
+@media(max-height:510px){#aux{bottom:var(--b)}#launch{width:144px;left:56%}}
+@media(max-height:380px){#flight{--stick:102px}.globe #flight{--b:3px}}
 </style></head>
 <body><main><header><a href="index.html"><img src="hangar-logo.svg" alt="">The Holding Pattern <span> / Hangar 01</span></a><a href="flight-deck.html">‹ Flight Deck</a></header>
-<div id="shop"><section id="stage" aria-label="Airplane viewer"><canvas id="screen"></canvas>
+<div id="shop"><section id="stage" aria-label="Airplane viewer"><div id="earth"></div><canvas id="screen"></canvas>
 <div id="overlay"><div class="row"><div><small id="serial">THP • 01</small><h1 id="name">Build Your Own Airplane</h1></div><button id="zoom">Full view</button></div>
 <div><div id="views"><button id="hood">Open engine</button><button id="side">Side</button><button id="top">Top</button><button id="spin">Rotate</button></div><p id="drag">Drag to orbit • Pinch or scroll to zoom</p></div></div>
 <div id="flight" hidden><div class="hud"><button id="pause" aria-label="Pause flight">Pause</button><div class="glass"><div><b id="speed">0</b><small>KT</small></div><div><b id="alt">0</b><small>FT AGL</small></div><div><b id="hdg">000</b><small>HDG</small></div><div><b id="score">0/5</b><small>Gates</small></div></div><button id="reset">Reset</button></div>
 <div class="coach" id="coach"></div>
 <div id="pad" role="group" aria-label="Drag left or right to bank. Pull down to climb, push up to descend."><span>DOWN</span><span>UP</span><span>L</span><span>R</span><div id="knob"></div></div>
 <div id="throttle" role="slider" aria-label="Throttle" aria-valuemin="0" aria-valuemax="100" tabindex="0"><b id="power"></b><div id="rail"><div id="fill"></div><div id="lever"></div></div><small>Power</small></div>
-<button id="launch" class="go">Take off</button><div id="modal" class="popup" hidden></div>
+<div hidden id="right" role="slider" aria-label="Right throttle" aria-valuemin="0" aria-valuemax="100" tabindex="0"><b id="powerR"></b><div id="railR"><div id="fillR"></div><div id="leverR"></div></div><small>Right</small></div>
+<div id="aux"><button id="flaps">Flaps 0°</button><button id="brake">Brake</button></div><button id="launch" class="go">Take off</button><div id="modal" class="popup" hidden></div>
 </div>
 <div id="failure" hidden>3D graphics couldn’t start. Enable WebGL or open the <a href="flight-deck.html#builder-2d" style="color:#ff9494">lightweight builder</a>.</div></section>
 <aside><div class="row"><small>Configure</small><button id="undo">Reset build</button></div><div id="parts"></div><h2 id="section"></h2><div id="choices"></div><div id="spec" aria-live="polite"></div><div class="measures" id="totals"></div><button class="go" id="fly">Fly this airplane ›</button></aside></div>
 <footer><span>Fictional designs and simplified flight physics • All specifications are simulated. For play only.</span><a href="flight-deck.html#builder-2d">Classic 2D builder ›</a></footer></main>
-<script src="hangar.js" onerror="document.getElementById('failure').hidden=false"></script></body></html>
+<script src="maps-config.js"></script><script src="hangar.js?v=flight3" onerror="document.getElementById('failure').hidden=false"></script></body></html>
