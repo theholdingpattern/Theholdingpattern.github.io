@@ -84,30 +84,7 @@ function catalog(isFinder){
  }
  by('search').oninput=by('group').onchange=show;show()
 }
-const button=(label,cmd,primary=false)=>'<button '+(primary?'class="primary" ':'')+'data-act="'+cmd+'">'+label+'</button>';
-let list,index,review,track;
-function oralMenu(){
- app.innerHTML='<div class="tiles">'+Object.entries(tracks).map(([id,[title,acs,qs]])=>'<div class="card"><small>'+acs+'</small><h2>'+title+'</h2><p>'+qs.length+' scenarios • Follow-up questions • Self-assessment</p><a class="btn primary" href="#'+id+'">Start oral ›</a></div>').join('')+'</div>'
-}
-function start(qs){
- index=0;review=[];list=qs.slice();for(let i=list.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}ask()
-}
-function ask(){
- let [topic,question,answer,follow,detail,rule]=list[index];
- app.innerHTML='<div class="read panel"><div class="row"><small>'+topic+'</small><span>'+(index+1)+' / '+list.length+'</span></div><progress aria-label="Progress" value="'+(index+1)+'" max="'+list.length+'"></progress><h2>'+question+'</h2><p>Answer aloud. Explain your reasoning and where you would verify it.</p>'+button('Examiner follow-up','follow',true)+'<div id="follow" hidden><div class="note"><b>Follow-up</b><p>'+follow+'</p></div>'+button('Show discussion points','show',true)+'</div><div id="guide" hidden><h3>Listen for</h3><p>'+answer+'</p><h3>Follow-up discussion</h3><p>'+detail+'</p><div class="actions">'+ref(rule)+'<a href="https://www.faa.gov/training_testing/testing/acs">'+tracks[track][1]+' ↗</a></div><p>How did your response compare?</p><div class="actions">'+button('Review again','review')+button('Covered it','got',true)+'</div></div></div>';
- window.scrollTo(0,0)
-}
-app.onclick=e=>{
- const cmd=e.target.dataset.act;if(!cmd)return;
- if(cmd==='follow'||cmd==='show'){
-  const part=by(cmd==='follow'?'follow':'guide');part.hidden=false;e.target.hidden=true;part.querySelector('button').focus({preventScroll:true});part.scrollIntoView({block:'nearest'});return
- }
- if(cmd==='retry')return start(review);
- if(cmd==='restart')return start(tracks[track][2]);
- if(cmd==='review')review.push(list[index]);
- if(++index<list.length)return ask();
- app.innerHTML='<div class="panel read"><small>Self-assessment</small><h2>'+ (list.length-review.length)+' of '+list.length+' covered</h2><p>'+(review.length?'Review these topics before the next round.':'Try a new order or switch certificates.')+'</p>'+review.map(([t,q,a,f,d,r])=>'<details><summary>'+t+'</summary><b>'+q+'</b><p>'+a+'</p><b>'+f+'</b><p>'+d+'</p>'+ref(r)+'</details>').join('')+'<div class="actions">'+(review.length?button('Retry flagged items','retry',true):'')+button('New round','restart')+'<a href="#orals">Choose oral</a></div></div>';window.scrollTo(0,0)
-};
+let track;
 function route(){
  let k=location.hash.slice(1)||'endorsements';
  if(!['endorsements','errors','orals'].includes(k)&&!Object.hasOwn(tracks,k))k='orals';
@@ -120,7 +97,7 @@ function route(){
  }[k];
  by('title').textContent=title;document.title=title+' • The Holding Pattern';by('intro').textContent=intro;
  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+page)));
- if(track)start(tracks[k][2]);else if(page==='orals')oralMenu();else catalog(page==='endorsements');
+ if(track)setupOral();else if(page==='orals')oralMenu();else {app.onclick=null;catalog(page==='endorsements');}
  window.scrollTo(0,0)
 }
 window.onhashchange=route;route()
