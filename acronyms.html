@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aviation Acronyms • The Holding Pattern</title>
+<meta name="description" content="Look up aviation abbreviations, decode weather reports and review pilot memory aids like ICE FLAGS, IMSAFE and PAVE.">
+<link rel="stylesheet" href="resource.css">
+<style>
+main{max-width:940px}
+.hero{padding-bottom:8px}
+h1 span{color:#ff535b}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 10px}
+.tools input[type=search]{padding:15px 15px 15px 46px;background:#17171c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23ddd' fill='none' stroke-width='2'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='m15 15 7 7'/%3E%3C/svg%3E") no-repeat 15px center/19px}
+input::placeholder{color:#b4afb7}
+.quick{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;margin:12px 0 22px}
+.quick button,.clear{background:none;color:#ff999e;padding:3px 0;border:0;border-radius:0;min-height:32px;text-decoration:underline;text-underline-offset:4px}
+.count{border-bottom:1px solid #51484d;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:8px}
+#results details{border:0;border-bottom:1px solid #343038;margin:0}
+#results summary{display:grid;grid-template-columns:155px 1fr 25px;align-items:center;gap:18px;padding:20px 12px;line-height:1.25}
+summary::-webkit-details-marker{display:none}
+#results summary:after{content:'+';font:24px Arial;color:#ff767c;text-align:center}
+#results details[open] summary:after{content:'−'}
+#results summary:hover,#results details[open]{background:#1a171b}
+.term{font:700 25px Barlow,Arial;color:#fff}
+.meaning{font:16px/1.4 system-ui;color:#e2dfe5}
+.more{padding:0 44px 16px 185px}
+.more p{margin:5px 0 9px;line-height:1.6}
+.more ul{display:grid;grid-template-columns:1fr 1fr;list-style:none;margin:0 0 14px;padding:0;gap:5px 18px}
+.more li{font-size:15px;color:#fafafa}
+.more li::first-letter{color:#ff8589;font-weight:bold}
+.review details:not([open]) .meaning{display:none}
+.review details:not([open]) summary:before{content:'Reveal meaning';grid-column:2;grid-row:1;font-size:15px;color:#bbb}
+footer nav{margin-top:16px;gap:14px}
+@media(max-width:650px){
+.tools select{width:100%}
+#results summary{grid-template-columns:1fr 24px;gap:4px;padding:15px 6px}
+#results summary:after{grid-row:1/3;grid-column:2}
+#results .term,#results .meaning,.review details:not([open]) summary:before{grid-column:1}
+.review details:not([open]) summary:before{grid-row:2}
+.more{padding:0 12px 16px 6px}
+.more ul{grid-template-columns:1fr}
+header{gap:5px}header a{font-size:14px}header img{width:39px}
+}
+</style>
+</head>
+<body><main>
+<header><a href="index.html"><img src="hangar-logo.svg" alt="">The Holding Pattern</a><a href="index.html#resources">‹ Resources</a></header>
+<section class="hero"><small>Pilot reference &nbsp; / &nbsp; U.S. aviation</small>
+<h1>Aviation <span>Acronyms</span></h1>
+<p>Look up a term or search by meaning. Open an entry for an example or a memory aid.</p>
+</section>
+<div class="tools" role="search">
+<input type="search" id="query" aria-label="Search by term or meaning" placeholder="Try IFR, clouds or risk…" autocomplete="off">
+<select id="category" aria-label="Filter by category"><option value="">All categories</option></select>
+</div>
+<div class="quick"><small>Popular</small><button>ICE FLAGS</button><button>IMSAFE</button><button>PAVE</button><button>CRAFT</button><button>METAR</button></div>
+<div class="count"><span id="count" role="status"></span><button id="study" aria-pressed="false">Hide meanings</button></div>
+<section id="results" aria-label="Acronym definitions"></section>
+<div id="empty" hidden><p>No matches. Try a shorter phrase or look in all categories.</p><button class="clear">Clear filters</button></div>
+<noscript>Enable JavaScript to search the directory or use the FAA links below.</noscript>
+<footer>Memory aids vary by instructor and aircraft. Use current FAA guidance and your aircraft’s approved procedures for flight.
+<nav aria-label="FAA references">
+<a href="https://www.faa.gov/air_traffic/publications/atpubs/aip_html/appendix_3.html">FAA abbreviations ↗</a>
+<a href="https://www.faa.gov/air_traffic/publications/atpubs/pcg_html/intro.html">Pilot/Controller Glossary ↗</a>
+<a href="https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap8_section_1.html">Flight illusions ↗</a>
+<a href="https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap7_section_1.html">Weather ↗</a>
+</nav><a href="#top">Back to top ↑</a></footer>
+</main>
+<script>
+const directory = `
+#Study aids
+ICE FLAGS|Eight spatial disorientation illusions|I — Inversion / C — Coriolis / E — Elevator / F — False horizon / L — The leans / A — Autokinesis / G — Graveyard spiral / S — Somatogravic|This version follows the reel. Some instructors also group the graveyard spin under G. A spin and a spiral are different situations.
+IMSAFE|Personal fitness check|I — Illness / M — Medication / S — Stress / A — Alcohol / F — Fatigue / E — Emotion|Use this before deciding whether you’re fit to fly. Some versions use E for eating.
+PAVE|Four areas of flight risk|P — Pilot / A — Aircraft / V — enVironment / E — External pressures|A promise to arrive by noon is an external pressure. Ask how it might affect a diversion decision.
+5P|Five-part flight review|Plan / Plane / Pilot / Passengers / Programming|Revisit these as conditions change. For example, a reroute changes the plan and may require new avionics inputs.
+3P|Risk management cycle|Perceive / Process / Perform|Spot the hazard, assess the risk and take action. Then check what changed.
+DECIDE|A decision-making process|D — Detect a change / E — Estimate the need to act / C — Choose an outcome / I — Identify options / D — Do the chosen action / E — Evaluate the result|Use it to talk through a scenario such as a falling ceiling along your route.
+GUMPS|Common before-landing memory aid|G — Gas / U — Undercarriage / M — Mixture / P — Propeller / S — Switches or seat belts|Versions vary by airplane and instructor. Use the checklist for the airplane you fly.
+CRAFT|IFR clearance shorthand|C — Clearance limit / R — Route / A — Altitude / F — Frequency / T — Transponder code|Set up these five headings before copying a clearance. Write down any additional instructions too.
+#Flight basics
+IFR|Instrument flight rules|Rules for conducting instrument flight. You can fly IFR in clear weather.
+VFR|Visual flight rules|Rules for visual flight. Weather minimums depend on airspace, altitude and other conditions.
+IMC|Instrument meteorological conditions|Weather below the applicable visual meteorological conditions minimums. IFR describes rules and IMC describes weather.
+VMC|Visual meteorological conditions|Weather at or above the applicable visual minimums. In a multiengine performance discussion, Vmc instead refers to minimum control speed.
+AGL|Above ground level|Height relative to the terrain below. Airport weather reports give cloud heights relative to the reporting location.
+MSL|Mean sea level|A common reference for airport elevations and charted altitudes. A field at 900 feet MSL sits 900 feet above that reference.
+IAS|Indicated airspeed|The airspeed displayed on the airspeed indicator before corrections for instrument and position error.
+CAS|Calibrated airspeed|Indicated airspeed corrected for instrument and position errors.
+TAS|True airspeed|How fast the airplane moves through the surrounding air.
+GS|Groundspeed|Speed over the ground. On an instrument approach, GS can also mean glide slope.
+KIAS|Knots indicated airspeed|An indicated airspeed expressed in nautical miles per hour.
+NM|Nautical mile|The distance unit behind the knot. One knot equals one nautical mile per hour.
+UTC|Coordinated Universal Time|The time standard behind Zulu time. A report stamped 1750Z was issued or observed at 17:50 UTC, depending on the product.
+CG|Center of gravity|The balance point of a loaded airplane. Moving baggage can shift it without changing total weight.
+W&B|Weight and balance|A loading check that considers both weight and the location of the center of gravity.
+AOA|Angle of attack|The angle between the wing’s chord line and the relative wind.
+POH|Pilot’s operating handbook|A model-specific reference for systems, performance and procedures. Check applicability to the individual airplane.
+AFM|Airplane flight manual|An approved source of aircraft operating limitations, procedures and performance information.
+MEL|Minimum equipment list|An approved list that specifies when an aircraft may operate with particular equipment inoperative, subject to conditions.
+#Weather
+METAR|Aviation routine weather report|An observation for an airport at a given time. Compare it with the forecast before departure.
+TAF|Terminal aerodrome forecast|Expected conditions near an airport over a stated period. Look at the forecast group covering your arrival time.
+SPECI|Aviation selected special weather report|An unscheduled observation issued when specified changes or events occur between routine observations.
+PIREP|Pilot weather report|Conditions encountered in flight. Compare the report’s time, altitude and location with your route.
+AIRMET|Airmen’s meteorological information|An advisory for widespread hazards such as icing, turbulence or mountain obscuration.
+G-AIRMET|Graphical AIRMET|A graphical depiction of forecast hazards for specific valid times.
+SIGMET|Significant meteorological information|An advisory for significant weather hazards. In the U.S., severe thunderstorms may be covered by a convective SIGMET.
+AWOS|Automated weather observing system|An airport weather station. The elements reported depend on the equipment installed.
+ASOS|Automated surface observing system|A surface weather station that measures and reports conditions such as wind, visibility and ceiling.
+LLWS|Low-level wind shear|A change in wind speed or direction over a short distance near the surface.
+BR|Mist|A weather code used in visibility reports. Compare it with FG for fog.
+FG|Fog|A weather code for fog. A prefix can describe a specific type, such as FZFG for freezing fog.
+TSRA|Thunderstorm with rain|Combines TS for thunderstorm with RA for rain.
+BKN|Broken cloud layer|Five to seven eighths of the sky covered. BKN020 means a broken layer with a base 2,000 feet above the station.
+OVC|Overcast|Eight eighths of the sky covered. OVC008 means an overcast base 800 feet above the station.
+SCT|Scattered clouds|Three to four eighths of the sky covered. A scattered layer alone does not establish a ceiling.
+#Radio & airports
+ATC|Air traffic control|The service that manages traffic and provides separation as applicable to the operation and airspace.
+ATIS|Automatic terminal information service|A repeating airport information broadcast. The identifying letter tells the controller which update you received.
+CTAF|Common traffic advisory frequency|A designated frequency for airport traffic advisories when a control tower is not operating.
+UNICOM|Aeronautical advisory station|A nongovernment station that may provide airport information. Its frequency can also be the designated CTAF.
+TRACON|Terminal radar approach control|The facility that provides radar services to aircraft near one or more airports.
+ARTCC|Air route traffic control center|An en route control facility. You’ll often hear it called Center on the radio.
+FSS|Flight service station|A facility providing services such as pilot briefings and flight plan support.
+NOTAM|Notice to Airmen|Time-sensitive information such as a runway closure, lighting outage or change to a procedure.
+TFR|Temporary flight restriction|A temporary restriction for a defined area and time. Read the applicable notice for boundaries and exceptions.
+ADS-B|Automatic dependent surveillance–broadcast|Out broadcasts aircraft information. In receives available information such as traffic or weather with suitable equipment.
+PAPI|Precision approach path indicator|A visual approach aid. On a standard four-light system, two white and two red indicate the published visual glide path.
+VASI|Visual approach slope indicator|Runway lights that show vertical guidance through combinations of red and white.
+LAHSO|Land and hold short operations|A landing operation with a clearance to stop before a specified point on the runway.
+#Navigation & IFR
+GPS|Global positioning system|A satellite navigation system used to determine position, speed and time.
+WAAS|Wide area augmentation system|Improves GPS accuracy and integrity for equipped users and supports eligible LPV approaches.
+VOR|VHF omnidirectional range|A ground navigation aid. A radial describes a magnetic bearing from the station in most U.S. installations.
+DME|Distance measuring equipment|Displays slant-range distance to a ground station, which can exceed horizontal distance.
+RNAV|Area navigation|Allows navigation along a desired flight path within the capabilities and coverage of the system.
+RNP|Required navigation performance|Area navigation with onboard performance monitoring and alerting.
+ILS|Instrument landing system|Provides lateral guidance with a localizer and vertical guidance with a glide slope.
+LOC|Localizer|Provides lateral guidance relative to an approach course.
+LPV|Localizer performance with vertical guidance|A satellite-based approach minimum with lateral and vertical guidance. It does not require a ground-based localizer.
+LNAV|Lateral navigation|On an approach chart, an LNAV line of minima provides lateral guidance with a minimum descent altitude.
+VNAV|Vertical navigation|Guidance along a vertical profile. Check which type of guidance the procedure and avionics support.
+DA|Decision altitude|On an approach with vertical guidance, the altitude at which a missed approach must be initiated if required visual references are absent. In performance planning, DA also means density altitude.
+MDA|Minimum descent altitude|A lower altitude limit on a nonprecision or circling approach until the conditions for further descent are met.
+IAF|Initial approach fix|Marks the beginning of an initial approach segment.
+FAF|Final approach fix|Identifies the start of the final approach segment for an approach with a designated fix.
+MAP|Missed approach point|The point by which a missed approach must be executed if the conditions to continue are not met.
+MEA|Minimum en route altitude|A published route altitude providing obstacle clearance and acceptable navigation signal coverage between fixes.
+SID|Standard instrument departure|A published IFR departure procedure connecting an airport to the en route environment.
+STAR|Standard terminal arrival|A published IFR arrival route linking the en route structure to the terminal area.
+#Training
+ACS|Airman certification standards|The FAA standards used to evaluate knowledge, risk management and skills for a certificate or rating.
+CFI|Certificated flight instructor|An instructor who provides flight training within the privileges of their certificate and ratings.
+CFII|Instrument flight instructor|Common shorthand for a flight instructor with an instrument rating on the instructor certificate.
+DPE|Designated pilot examiner|An FAA designee authorized to conduct specified practical tests.
+PIC|Pilot in command|The person with final authority and responsibility for the operation and safety of the flight.
+SIC|Second in command|A pilot designated as second in command during a flight.
+ADM|Aeronautical decision-making|A structured way to assess options and choose a course of action in flight.
+CRM|Crew resource management|How a crew coordinates people, information and equipment to manage a flight.
+SRM|Single-pilot resource management|How one pilot manages workload, automation, outside help and other resources.
+FBO|Fixed-base operator|An airport business that may provide fuel, parking, rental aircraft and other services.
+`.trim();
+const byId=id=>document.getElementById(id);
+const search=byId('query'), filter=byId('category'), list=byId('results'), study=byId('study');
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+const terms=[];
+let group;
+for(const row of directory.split('\n')){
+ if(row.startsWith('#')){
+  group=row.slice(1);
+  filter.add(new Option(group,group));
+  continue;
+ }
+ const [term,meaning,...parts]=row.split('|');
+ const note=parts.pop(),steps=parts[0]?.split(' / ')||[];
+ terms.push({term,meaning,note,steps,group,key:norm(term),body:norm(row+' '+group)});
+}
+terms.sort((a,b)=>a.term.localeCompare(b.term,'en'));
+function el(parent,tag,text,cls){
+ const item=document.createElement(tag);
+ if(cls)item.className=cls;
+ if(text)item.textContent=text;
+ parent.append(item);
+ return item;
+}
+function show(){
+ const q=norm(search.value);
+ const found=terms.filter(t=>(!filter.value||t.group===filter.value)&&t.body.includes(q));
+ const score=t=>t.key===q?0:t.key.startsWith(q)?1:t.key.includes(q)?2:3;
+ if(q)found.sort((a,b)=>score(a)-score(b));
+ byId('count').textContent=found.length+' of '+terms.length+' entries';
+ byId('empty').hidden=found.length>0;
+ list.replaceChildren();
+ for(const t of found){
+  const item=el(list,'details'),head=el(item,'summary');
+  el(head,'span',t.term,'term');el(head,'span',t.meaning,'meaning');
+  const content=el(item,'div',null,'more');
+  if(t.steps.length){
+   const ul=el(content,'ul');
+   t.steps.forEach(s=>el(ul,'li',s));
+  }
+  el(content,'p',t.note);el(content,'small',t.group);
+  if(q===t.key&&!list.classList.contains('review'))item.open=true;
+ }
+}
+search.oninput=filter.onchange=show;
+function lookup(value){
+ search.value=value;filter.value='';show();
+}
+document.querySelectorAll('.quick button').forEach(btn=>btn.onclick=()=>lookup(btn.textContent));
+document.querySelector('.clear').onclick=()=>{lookup('');search.focus()};
+study.onclick=()=>{
+ const active=list.classList.toggle('review');
+ study.setAttribute('aria-pressed',String(active));
+ study.textContent=active?'Show meanings':'Hide meanings';
+ show();
+};
+const initial=new URLSearchParams(location.search).get('q');
+lookup(initial||'');
+</script>
+</body></html>
