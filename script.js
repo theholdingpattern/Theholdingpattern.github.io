@@ -190,7 +190,7 @@ if (sections.includes(section)) {
     title.textContent = label;
     const arrow = document.createElement('span');
     arrow.setAttribute('aria-hidden', 'true');
-    arrow.textContent = href.startsWith('https:') ? '↗' : '→';
+    arrow.textContent = (section === 'contact' || href.startsWith('https:')) ? '↗' : '→';
     card.append(title, arrow);
     grid.append(card);
   }
