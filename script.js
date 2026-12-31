@@ -13,7 +13,7 @@ const pages={
  tools:['Instructor References','Pair the teaching methods in the Aviation Instructor’s Handbook with the applicable Airman Certification Standards.',{'FAA handbook library':books,'Airman Certification Standards':acs}],
  stories:['Pilot Lifestyle','Find our short aviation stories on Instagram and TikTok, or tell us about a flight that changed the way you fly.',{'Aviation Shorts':instagram,'TikTok':tiktok,'Share your story':'#share','Discord':discordInvite}],
  share:['Share Your Story','What happened, what did you learn, and what would you tell another pilot? Leave out personal details you want to keep private.',{'Email your story':'mailto:'+email+'?subject=My%20aviation%20story'}],
- about:['The Holding Pattern','Good instruction doesn’t just give someone an answer. It helps them understand how to find it. We bring pilots and instructors together through practical lessons and stories from the cockpit.',{'Explore aviation resources':'#resources','Meet the community':'#community'}],
+ about:['The Holding Pattern','Good instruction doesn’t just give someone an answer. It helps them understand how to find it. We bring pilots and instructors together through practical lessons and stories from the cockpit.',{'Explore aviation resources':'resources.html','Meet the community':'#community'}],
  contact:['Let’s Connect','Have a question, an idea, or just want to talk aviation? We’d love to hear from you.',{'Email':'mailto:'+email,'Instagram':instagram,'TikTok':tiktok,'Share your story':'#share','Discord':discordInvite}]
 };
 
@@ -175,8 +175,37 @@ function flyCase(i=weeklyIndex(new Date()),pick=null){
  heading.focus({preventScroll:true});panel.scrollTop=0;
 }
 
+// Section links are real pages. Keep older bookmarks and activity back links working.
+const sections = ['resources', 'stories', 'about', 'contact'];
+const section = document.body.dataset.section;
+if (sections.includes(section)) {
+  const [, description, links] = pages[section];
+  document.querySelector('.lead p').textContent = description;
+  const grid = document.querySelector('.grid');
+  for (const [label, href] of Object.entries(links)) {
+    const card = document.createElement('a');
+    card.href = href;
+    card.className = 'tile';
+    const title = document.createElement('h2');
+    title.textContent = label;
+    const arrow = document.createElement('span');
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = href.startsWith('https:') ? '↗' : '→';
+    card.append(title, arrow);
+    grid.append(card);
+  }
+}
+
 function route() {
   const key = location.hash.slice(1);
+  if (sections.includes(key)) {
+    if (section !== key) {
+      location.replace(key + '.html');
+      return;
+    }
+    dismiss();
+    return;
+  }
   if (isPage(key)) {
     display(pages[key]);
     if(key==='would-you-fly') flyCase();
