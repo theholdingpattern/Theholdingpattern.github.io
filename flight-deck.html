@@ -75,6 +75,8 @@ summary{cursor:pointer;padding:10px 0;color:#ffabab}details{margin:8px 0}audio{w
 .hangar h2,.hangar p{width:59%}
 @media(max-width:960px){.hangar h2{font-size:25px}.preview{top:27%}}
 @media(max-width:540px){.preview{width:43%;top:26%}.hangar h2{font-size:23px}.hangar p{font-size:14px}}
+#listenGate:disabled{background:#28282c;color:#d8d8dc;border-color:#515158;cursor:default}
+#listenGate{width:100%}
 </style>
 </head>
 <body>
@@ -253,8 +255,9 @@ function ask(){
  const list='<div class="stack">'+order.map((n,i)=>btn('<b>'+String.fromCharCode(65+i)+'</b><span>'+current.options[n]+'</span>','answer'+n,'answer')).join('')+'</div>';
  let inputs=list;
  if(mode==='preflight')inputs='<details id="hint"><summary>Show hint</summary><p>'+current.hint+'</p></details><details id="alt"><summary>Choose by description</summary>'+list+'</details>';
- if(mode==='atc')inputs=btn('Check my readback','reveal','primary')+'<div id="answers" hidden>'+list+'</div>';
- frame('<div class="line"><span class="tag">'+current.label+'</span><small>'+(index+1)+' / '+round.length+'</small></div><progress aria-label="Current exercise" max="'+round.length+'" value="'+(index+1)+'"></progress>'+current.visual+'<h2>'+current.prompt+'</h2>'+inputs+'<div id="result" tabindex="-1" aria-live="polite"></div>'+(mode==='atc'?'<small>Simulated calls for N52E. Use the player or transcript. No microphone or recording.</small>':''));
+ if(mode==='atc')inputs='<button id="listenGate" type="button" class="primary" data-do="reveal" aria-controls="answers" disabled>Listen for 3 seconds</button>'+'<div id="answers" hidden>'+list+'</div>';
+ frame('<div class="line"><span class="tag">'+current.label+'</span><small>'+(index+1)+' / '+round.length+'</small></div><progress aria-label="Current exercise" max="'+round.length+'" value="'+(index+1)+'"></progress>'+current.visual+'<h2>'+current.prompt+'</h2>'+inputs+'<div id="result" tabindex="-1" aria-live="polite"></div>'+(mode==='atc'?'<small>Simulated calls for N52E. Listen for 3 seconds to unlock the choices and transcript. No microphone or recording.</small>':''));
+ if(mode==='atc')listenFirst();
  if(mode==='preflight')$('inspection').onclick=e=>{
   if(locked)return;
   const view=e.currentTarget.getBoundingClientRect();
@@ -264,7 +267,50 @@ function ask(){
   else{attempts++;$('result').textContent='Look again. Try the hint or choose by description.'}
  }
 }
+function listenFirst(){
+ const audio=app.querySelector('audio'),gate=$('listenGate'),transcript=app.querySelector('details');
+ transcript.hidden=true;
+ let elapsed=0,playing=false,frameId=0,last=0,position=0,prior=0;
+ function unlock(){
+  pauseClock();
+  gate.disabled=false;
+  gate.textContent='Check my readback';
+  transcript.hidden=false;
+ }
+ function pauseClock(){
+  playing=false;
+  cancelAnimationFrame(frameId);
+ }
+ function tick(){
+  if(!playing||!audio.isConnected||audio.paused||audio.seeking||!gate.disabled)return pauseClock();
+  const now=performance.now(),delta=audio.currentTime-position;
+  if(!audio.muted&&audio.volume>0&&delta>0){
+   elapsed=prior+Math.min(now-last,1000*delta/audio.playbackRate);
+  }
+  if(elapsed>=3000)return unlock();
+  const remaining=Math.ceil((3000-elapsed)/1000);
+  const label=audio.muted||!audio.volume?'Unmute to continue':'Listen for '+remaining+' second'+(remaining===1?'':'s');
+  if(gate.textContent!==label)gate.textContent=label;
+  frameId=requestAnimationFrame(tick);
+ }
+ function startClock(){
+  pauseClock();
+  if(!gate.disabled||audio.paused||audio.seeking||audio.readyState<2)return;
+  playing=true;prior=elapsed;last=performance.now();position=audio.currentTime;
+  frameId=requestAnimationFrame(tick);
+ }
+ for(const name of ['playing','seeked','ratechange','volumechange'])audio.addEventListener(name,startClock);
+ for(const name of ['waiting','pause','seeking','ended'])audio.addEventListener(name,pauseClock);
+ function failed(){
+  if(!gate.disabled)return;
+  unlock();transcript.open=true;
+  gate.textContent='Audio unavailable • Check written readback';
+ }
+ audio.addEventListener('error',failed);
+ if(audio.error)failed();
+}
 function grade(n){
+ if(mode==='atc'&&$('answers').hidden)return;
  if(locked)return;locked=true;
  const correct=n===0;
  if(!correct||attempts)missed.push(current);
@@ -436,7 +482,7 @@ app.addEventListener('click',e=>{
   const a=app.querySelector('audio');
   if(cmd==='speed'){a.playbackRate=a.playbackRate===1 ? 0.8 : 1;button.textContent=a.playbackRate===1?'0.8× speed':'1× speed'}
   else{a.currentTime=0;a.play().catch(()=>{app.querySelector('details').open=true})}
- }else if(cmd==='reveal'){$('answers').hidden=false;button.hidden=true;button.style.display='none';$('answers').querySelector('button').focus()}
+ }else if(cmd==='reveal'){if(button.disabled)return;$('answers').hidden=false;button.hidden=true;button.style.display='none';$('answers').querySelector('button').focus()}
  else if(cmd.startsWith('answer'))grade(Number(cmd.slice(6)));
  else if(cmd.startsWith('case'))incident(Number(cmd.slice(4)));
  else if(cmd==='turn'||cmd==='press')black(cmd);
