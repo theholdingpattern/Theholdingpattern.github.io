@@ -3,9 +3,67 @@ const P=window.PilotStore,$=id=>document.getElementById(id)
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 let tab='all',before,seq=0,last,unread
 const form=$('compose').querySelector('form')
+const recipient=form.elements.to, choices=$('pilots')
+let directory=false,recent,timer,revision=0,active=-1,blocked=new Set(),contacts=new Set()
+function dismiss(){
+ clearTimeout(timer);revision++;active=-1
+ choices.replaceChildren();choices.hidden=true
+ recipient.setAttribute('aria-expanded','false')
+ recipient.removeAttribute('aria-activedescendant')
+}
+function choose(option){
+ recipient.value=option.dataset.pilot
+ dismiss();form.elements.body.focus()
+}
+function suggest(){
+ dismiss()
+ const q=recipient.value.trim().toLowerCase(),id=revision
+ if(!P.token||!/^[a-z0-9_-]{1,24}$/.test(q))return
+ timer=setTimeout(async()=>{
+  let names
+  if(directory){
+   try{names=(await P.api('recipients',{q})).names}catch{}
+  }else{
+   recent??=Promise.allSettled(['sent','messages'].map(tab=>P.api('inbox',{tab})))
+   const results=await recent
+   if(id!==revision)return
+   for(const result of results)for(const x of result.value?.rows||[])if(x.kind==='direct')contacts.add(x.pilot)
+  }
+  if(id!==revision||!P.token||document.activeElement!==recipient)return
+  const matches=[...new Set(Array.isArray(names)?names:contacts)].filter(name=>
+   typeof name==='string'&&/^[a-z0-9_-]{3,24}$/i.test(name)&&name.toLowerCase().startsWith(q)&&name!==P.name&&!blocked.has(name)
+  ).sort((a,b)=>a.toLowerCase().localeCompare(b.toLowerCase())).slice(0,6)
+  if(!matches.length)return
+  matches.forEach((name,i)=>{
+   const option=document.createElement('div')
+   option.id='pilot-'+i;option.dataset.pilot=name;option.setAttribute('role','option')
+   option.setAttribute('aria-selected','false');option.textContent='@'+name
+   option.onmousedown=e=>e.preventDefault()
+   option.onclick=()=>choose(option)
+   choices.append(option)
+  })
+  choices.hidden=false;recipient.setAttribute('aria-expanded','true')
+ },180)
+}
+recipient.addEventListener('input',suggest)
+recipient.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){dismiss();return}
+ if(choices.hidden)return
+ const rows=choices.children
+ if(e.key==='Enter'&&active>=0){e.preventDefault();choose(rows[active]);return}
+ if(!['ArrowDown','ArrowUp'].includes(e.key))return
+ e.preventDefault()
+ if(active>=0)rows[active].setAttribute('aria-selected','false')
+ active=(active<0?(e.key==='ArrowDown'?0:rows.length-1):(active+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length)
+ rows[active].setAttribute('aria-selected','true')
+ recipient.setAttribute('aria-activedescendant',rows[active].id)
+ rows[active].scrollIntoView({block:'nearest'})
+})
+recipient.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==recipient)dismiss()},150))
+form.addEventListener('reset',dismiss)
 function status(s){$('status').textContent=s}
 function hide(text){
- seq++;$('mail').textContent='';form.reset();$('panel').hidden=$('new').hidden=$('compose').hidden=true
+ contacts.clear();recent=null;directory=false;seq++;$('mail').textContent='';form.reset();$('panel').hidden=$('new').hidden=$('compose').hidden=true
  $('notice').innerHTML=text
 }
 function guest(){hide('<article><h2>Members only</h2><p>Sign in to read your messages and notifications.</p><a href="my-hangar.html#account">Sign in to My Hangar →</a></article>')}
@@ -14,6 +72,7 @@ function count(n){
  window.dispatchEvent(new CustomEvent('hp-unread',{detail:n}))
 }
 function compose(to=''){
+ dismiss()
  $('compose').hidden=false
  form.elements.to.value=to
  form.elements[to?'body':'to'].focus()
@@ -29,7 +88,7 @@ form.onsubmit=async ev=>{
  ev.preventDefault();const button=form.querySelector('button');button.disabled=true
  try{
   await P.api('message',Object.fromEntries(new FormData(form)))
-  $('cancel').click();tab='sent';before=undefined;await load();status('Message sent.')
+  $('cancel').click();tab='sent';before=undefined;await load();recent=null;status('Message sent.')
  }catch(err){failure(err)}finally{button.disabled=false}
 }
 function row(r,blocked){
@@ -72,6 +131,9 @@ async function load(){
   if(id!==seq)return
   $('panel').hidden=$('new').hidden=false;$('notice').textContent='';status('')
   count(r.unread)
+  directory=r.recipientSearch===true
+  blocked=new Set(r.blocked)
+  for(const x of r.rows)if(x.kind==='direct')contacts.add(x.pilot)
   $('folders').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(tab===b.dataset.tab)))
   $('mail').textContent='';$('mail').append(...r.rows.map(x=>row(x,r.blocked.includes(x.pilot))))
   if(!r.rows.length)$('mail').innerHTML='<article><h2>'+({all:'Your inbox is empty',notifications:'No notifications yet',messages:'No private messages yet',sent:'No sent messages yet'})[tab]+'</h2><p>Use New message to contact another pilot by username.</p></article>'

@@ -16,16 +16,20 @@
 .unread strong:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff5059;margin-right:9px}
 #compose textarea{min-height:150px}#mail .line{gap:8px}#mail button{font-size:15px}#status{min-height:28px}
 [hidden]{display:none!important}
+.recipient{position:relative}
+#pilots{position:absolute;top:100%;left:0;right:0;z-index:12;max-height:min(40vh,276px);overflow:auto;background:#19181e;border:1px solid #595561;border-radius:10px;box-shadow:0 12px 28px #0009}
+#pilots div{font:600 16px/22px system-ui;padding:12px 14px;cursor:pointer;color:white;overflow-wrap:anywhere}
+#pilots div:hover,#pilots [aria-selected=true]{background:#932032}
 </style></head>
 <body><header><div class="wrap line"><a class="brand" href="/"><img src="hangar-logo.svg?v=com" alt="The Holding Pattern home"></a><a href="my-hangar.html">My Hangar</a><a id="sign" href="my-hangar.html#account">Account</a></div></header>
 <div class="wrap"><section id="hero"><small>My Hangar / Community</small><div class="line"><h1>Private inbox</h1><button class="primary" id="new" hidden>New message</button></div></section>
 <main><div id="notice" role="status">Checking your account…</div>
 <section id="panel" hidden>
-<article id="compose" hidden><form><h2>New message</h2><label>To (case-sensitive username)<input name="to" placeholder="Pilot username" required maxlength="24" pattern="[a-zA-Z0-9_\-]{3,24}" autocapitalize="none" autocomplete="off"></label><label>Message<textarea name="body" required maxlength="2000" placeholder="Write a private message…"></textarea></label><p>Only your username is shown to the recipient. Never share passwords or recovery codes.</p><div class="actions"><button class="primary">Send message</button><button type="button" id="cancel">Cancel</button></div></form></article>
+<article id="compose" hidden><form><h2>New message</h2><div class="recipient"><label>To (case-sensitive username)<input role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pilots" spellcheck="false" name="to" placeholder="Pilot username" required maxlength="24" pattern="[a-zA-Z0-9_\-]{3,24}" autocapitalize="none" autocomplete="off"></label><div id="pilots" role="listbox" aria-label="Matching pilots" hidden></div></div><label>Message<textarea name="body" required maxlength="2000" placeholder="Write a private message…"></textarea></label><p>Only your username is shown to the recipient. Never share passwords or recovery codes.</p><div class="actions"><button class="primary">Send message</button><button type="button" id="cancel">Cancel</button></div></form></article>
 <nav id="folders" aria-label="Inbox filters"><button data-tab="all">All</button><button data-tab="messages">Messages</button><button data-tab="notifications">Notifications</button><button data-tab="sent">Sent</button></nav>
 <div class="line"><button id="refresh">Refresh</button><button id="all">Mark all read</button><span id="count"></span></div>
 <div id="status" role="status"></div><section id="mail"></section>
 <div class="line"><button id="first" hidden>Newest</button><button id="older" hidden>Older</button></div>
 <details id="blocks" hidden><summary>Blocked pilots</summary><div></div></details>
 </section></main></div>
-<script src="pilot-store.js?v=2"></script><script src="inbox.js?v=1"></script></body></html>
+<script src="pilot-store.js?v=2"></script><script src="inbox.js?v=2"></script></body></html>
