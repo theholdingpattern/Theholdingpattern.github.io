@@ -1,0 +1,210 @@
+'use strict'
+const P=window.PilotStore,$=id=>document.getElementById(id),main=document.querySelector('main')
+const escapeText=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const e=escapeText, msg=t=>$('status').textContent=t, line=(url,text)=>`<a href="${e(url)}">${e(text)} →</a>`
+const pages={
+home:['My Hangar','Pick up where you left off. Track your training, practice a case or plan your next flight.','Dashboard'],
+schools:['Flight School Finder','Search by school, location or airplane. Compare hourly costs and keep a shortlist.','Schools'],
+lab:['Accident Investigation Lab','Open the evidence, make a finding and compare it with the NTSB report.','Investigations'],
+board:['Digital Kneeboard','Set up your flight notes, write on the scratchpad or print a copy.','Kneeboard'],
+jobs:['Aviation Job Board','Find an employer, open its hiring page and track your application.','Jobs'],
+question:['Ask a CFI','Submit a flight training question for instructor review. Published answers are for study only.','Ask a CFI'],
+confession:['Anonymous Aviation Confessions','Share a lesson you learned the hard way. Help the next pilot learn from it.','Confessions'],
+account:['Pilot account','Sign in to sync across devices. Guest activity stays in this browser.'],
+review:['Moderator desk','Review submissions, remove identifying details and publish approved responses.'],
+privacy:['Your data','Choose what to save and what to share.']}
+const tools=Object.keys(pages).slice(0,7)
+const schools=[
+['DZ Aviation','Orlando, FL · Florida','Cessna 172',165,75,'https://www.flydz.co/rates/'],
+['DZ Aviation','Orlando, FL · Florida','Piper Archer',185,75,'https://www.flydz.co/rates/'],
+['Airplane Rental Ventures','Mesa, AZ · Arizona · KFFZ','Cessna 172M',160,80,'https://www.airplanerentalventures.com/rates.html'],
+['Airplane Rental Ventures','Mesa, AZ · Arizona · KFFZ','Cessna 150M',135,80,'https://www.airplanerentalventures.com/rates.html'],
+['NTX Aviation','McKinney, TX · Texas','Piper Cherokee 180 or Bristell NG5',null,null,'https://www.ntx-aviation.com/commercial-program-1',265],
+['Anthelion Helicopters','Long Beach, CA · California','Cessna 172 · starting rate',180,90,'https://www.anthelionhelicopters.com/fixed-wing-flight-training-rates/'],
+['United Flight Services','Watsonville, CA · California','Airplane rentals & instruction',null,null,'https://united-flight.com/'],
+['Cascade Air','Kelso, WA · Washington · KKLS','Cessna 172M',null,58,'https://www.cascadeair-nw.com/fleet-rental'],
+['Alternate Air','Auburn, WA · Washington','Cessna 172 · wet plus tax',155,null,'https://www.alternateair.net/rates-and-payments.html'],
+['Costanzo Air','NJ · New Jersey','Student aircraft & instruction',null,null,'https://costanzoair.com/rates']]
+const jobs=[
+['SkyWest Airlines','Pilot','Airline pilot hiring and career paths','https://www.skywest.com/skywest-airline-jobs/career-guides/pilot-jobs'],
+['ATP Flight School','Instructor','CFI employment and program eligibility','https://atpflightschool.com/atp-advantage/cfi-employment/'],
+['FAA','Federal','Aviation safety, air traffic and technical positions','https://faa.usajobs.gov/Search/Results'],
+['American Airlines','Cabin crew','Flight attendant opportunities','https://jobs.aa.com/go/Flight-Attendants/2537300/'],
+['United Airlines','Maintenance','Aircraft maintenance and support','https://careers.united.com/us/en/c/aircraft-maintenance-and-support-jobs/'],
+['Boeing','Engineering','Flight engineering careers','https://jobs.boeing.com/flight-engineering-careers'],
+['Southwest Airlines','Ground operations','Ramp agent career information','https://careers.southwestair.com/in/en/southwest-ramp-agents']]
+const cases=[
+['The wrong lights','San Francisco · July 2017','Air Canada 759',[
+['Airfield','One of two parallel runways was closed at night. The open runway had a parallel taxiway on its right.'],
+['Crew briefing','The closure was in the notices. The crew had not built the closure into their mental picture of the approach.'],
+['Final approach','The crew questioned lights on the surface ahead. Four aircraft were waiting on taxiway C. The arriving aircraft went around.']],
+['A runway incursion after touchdown','The crew aligned with taxiway C instead of runway 28R','Both runways had closed'],1,'The NTSB linked the misidentification to ineffective review of the closure notice. Expectation bias, fatigue and the lack of backup lateral guidance also mattered. Which cue would have challenged the crew’s mental picture?','https://www.ntsb.gov/investigations/AccidentReports/Reports/AIR1801.pdf'],
+['A sudden loss of thrust','New York · January 2009','US Airways 1549',[
+['Departure','An A320 departed LaGuardia bound for Charlotte. The event occurred about two minutes after takeoff.'],
+['Crew account','The crew saw a flock of large birds directly ahead. Both engines lost almost all thrust within seconds.'],
+['Physical evidence','Investigators identified bird remains in both engines. The aircraft ditched in the Hudson River.']],
+['Large birds entered both engines','The left engine alone lost power','A common fuel supply ran dry'],0,'The NTSB found that large birds entered each engine, causing a near-total loss of thrust. Finding biological material in both engines helped distinguish a common external event from a fuel issue.','https://www.ntsb.gov/investigations/Pages/dca09ma026.aspx'],
+['Three systems lost','Sioux City · July 1989','United 232',[
+['Cruise','A DC-10 experienced a catastrophic failure of the tail engine.'],
+['System damage','Fragments damaged all three hydraulic systems. The crew had very limited control during the attempted landing.'],
+['Metallurgy','A fatigue crack had grown from a manufacturing defect in the first-stage fan disk. The crack had escaped inspection.']],
+['Independent hydraulic pump failures','The crew shut down all engines','A missed crack led to disk failure and damage across systems'],2,'The NTSB traced the missed fatigue crack to inspection and quality-control procedures that did not adequately account for human limitations. Distinguish the initiating failure from its downstream effects.','https://www.ntsb.gov/investigations/pages/dca89ma063.aspx']]
+let page,mod='',epoch=0
+async function save(key,value){try{await P.save(key,value);msg(P.name?'Saved to My Hangar':'Saved on this browser · Guest')}catch(err){msg('Save failed. '+err.message);throw err}}
+function favorite(key){return `<button data-save="${key}" aria-pressed="${!!P.state[key]}">${P.state[key]?'★ Saved':'☆ Save'}</button>`}
+main.addEventListener('click',async ev=>{
+ const b=ev.target.closest('[data-save]');if(!b)return
+ let k=b.dataset.save
+ await save(k,P.state[k]?null:true)
+ if(page==='home')home();else b.outerHTML=favorite(k)
+})
+function home(){
+ const d=P.state,entries=Object.entries(d),rounds=entries.filter(([k])=>k.startsWith('round-')).map(x=>x[1]).sort((a,b)=>b.time-a.time)
+ const solved=cases.filter((c,i)=>d['case-'+i]).length
+ const tracked=entries.filter(([k])=>k.startsWith('job-live-'));const saved=tracked.map(([,v])=>'<p>'+e(v.title)+' · '+e(v.status)+' '+line('#jobs','Manage')+'</p>').join('')+entries.filter(([k,v])=>v&&k.startsWith('fav-')).map(([k])=>{
+ let [,type,id]=k.split('-'),item=(type==='jobs'?jobs:schools)[id]
+ return item?`<div class="line">${line(item[type==='jobs'?3:5],item[0]+' · '+item[2])}${favorite(k)}</div>`:''}).join('')
+ const stats=[['Rounds',rounds.reduce((a,v)=>a+Number(v.count),0)],['Cases closed',solved+'/3'],['Saved items',tracked.length+entries.filter(([k])=>k.startsWith('fav-')).length]]
+ main.innerHTML=`<div class="stats">${stats.map(([label,n])=>`<article><small>${label}</small><strong>${n}</strong></article>`).join('')}</div>
+ <div class="line"><h2>${P.name?'Welcome, '+e(P.name):'Guest pilot'}</h2>${line('#account',P.name?'Account settings':'Create an account or sign in')}</div>
+ <p>${P.name?'Progress syncs with your pilot account.':'Guest progress stays in this browser. Sign in before training to sync across devices.'}</p>
+ <form class="line" id="goal"><input style="flex:1;min-width:160px" maxlength="140" aria-label="Next training goal" placeholder="Next goal, e.g. practice radio calls" value="${e(d['goal-next'])}"><button>Save goal</button></form>
+ <div class="grid">${tools.slice(1).map((k,i)=>`<article><small>0${i+1} / ${pages[k][2]}</small><h3>${pages[k][0]}</h3><p>${pages[k][1]}</p><div class="actions">${line('#'+k,'Open')}</div></article>`).join('')}</div>
+ <div class="two"><article><h2>Training record</h2>${rounds.map(r=>`<p>${e(r.title)} · ${e(r.score)}/${e(r.total)} · Best ${e(r.best)}%</p>`).join('')||'<p>Finish a scored Flight Deck round to log your results.</p>'}${line('flight-deck.html','Practice on Flight Deck')}</article><article><h2>Saved list</h2>${saved||'<p>Save schools and employers here for later.</p>'}</article></div>
+ <h2>Achievements</h2><div class="line">${[[rounds.length,'First debrief'],[solved,'Investigator'],[solved===3,'All cases closed'],[rounds.some(r=>r.best===100),'Perfect round']].map(([v,t])=>`<span class="tag">${v?'★':'☆'} ${t}</span>`).join('')}</div>`
+ $('goal').onsubmit=ev=>{ev.preventDefault();save('goal-next',ev.target.elements[0].value)}
+}
+function account(mode='login'){
+ if(P.name){
+ main.innerHTML=`<article><h2>${e(P.name)}</h2><p>Sign-in lasts for this tab, up to seven days. Guest data stays separate.</p><button id="logout">Sign out</button></article><details><summary>Delete account</summary><p>Deletes your login and synced progress permanently. Anonymous submissions cannot be associated with an account.</p><form id="delete"><label>Current password<input type="password" required></label><button>Delete permanently</button></form></details>`
+ $('logout').onclick=async()=>{try{await P.api('logout')}finally{P.clear();location.hash='home'}}
+ $('delete').onsubmit=async ev=>{ev.preventDefault();if(confirm('Permanently delete your account and progress?'))try{await P.api('delete',{password:ev.target.elements[0].value});P.clear();location.hash='home'}catch(err){msg(err.message)}}
+ return}
+ main.innerHTML=`<article><div class="actions">${Object.entries({login:'Sign in',register:'Create account',recover:'Reset password'}).map(([k,v])=>`<button data-mode="${k}" aria-pressed="${mode===k}">${v}</button>`).join('')}</div><p>Use 3–24 letters, numbers, hyphens or underscores. No email required.</p><form id="access"><label>Username<input name="name" autocomplete="username" required maxlength="24" autocapitalize="none"></label>${mode==='recover'?'<label>Private recovery code<input type="password" name="code" required></label>':''}<label>${mode==='recover'?'New password':'Password'} · 12 characters minimum<input name="password" autocomplete="${mode==='login'?'current-password':'new-password'}" type="password" minlength="12" maxlength="128" required></label><button class="primary">${mode==='login'?'Sign in':mode==='recover'?'Reset password':'Create account'}</button></form></article>`
+ main.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>account(b.dataset.mode))
+ $('access').onsubmit=async ev=>{
+ ev.preventDefault();let f=ev.target;f.querySelector('button').disabled=true
+ try{let r=await P.api(mode,Object.fromEntries(new FormData(f)),'');P.start(r);$('sign').textContent=r.name;msg('')
+ if(!r.recovery){location.hash='home';return}
+ main.innerHTML=`<article><h2>Save your recovery code</h2><p>Keep this code in your password manager. You’ll need it if you forget your password. It appears only once.</p><code>${e(r.recovery)}</code><p>${line('#home','I saved my code')}</p></article>`
+ }catch(err){msg(err.message);f.querySelector('button').disabled=false}}
+}
+function directory(work){
+ const data=work?jobs:schools,kind=work?'jobs':'schools',statuses=['Interested','Applied','Interview','Offer','Closed']
+ const price=r=>r[6]??(r[3]&&r[4]?r[3]+r[4]:Infinity)
+ main.innerHTML=`<div class="line"><input id="filter" type="search" placeholder="${work?'Employer, role or keyword':'City, state, school or airplane'}" aria-label="Search"><select id="sort" aria-label="Filter or sort"><option value="">${work?'All roles':'All schools'}</option><option value="saved">Saved only</option>${work?jobs.map(r=>`<option>${r[1]}</option>`).join(''):'<option value="price">Lowest combined rate</option>'}</select></div>
+ <p class="muted">${work?'Employer hiring pages and career programs. Check current vacancies and requirements with the employer. Save a listing to track it in My Hangar.':'Starter directory · US dollars per flight hour. Confirm fuel, taxes and briefing charges with the school. Prices can change.'}</p>
+ ${work?'':`<div class="line">${line('https://aopa.org/destinations/?t=flightschools','Nationwide AOPA directory')}<a id="maps" target="_blank" rel="noopener">Search nearby on Maps ↗</a></div><label>Dual hours to compare<input id="hours" style="width:110px" type="number" min="1" max="500" value="10"></label>`}
+ <strong id="count" aria-live="polite"></strong><section id="vacancies"></section><div class="grid" id="results"></div>${work?'':`<details><summary>Compare a local quote</summary><form id="quote"><label>School and aircraft<input required maxlength="80"></label><div class="two"><label>Rental per hour ($)<input type="number" min="0" step=".01" required></label><label>Instructor per hour ($)<input type="number" min="0" step=".01" required></label></div><button>Save quote</button></form><div id="quotes"></div></details>`}`
+ let vacancies=null,now=epoch
+ if(work)P.api('jobs',{},'').then(list=>{if(now===epoch){vacancies=list;draw()}}).catch(()=>{if(now===epoch){vacancies=[];draw()}})
+ const listLive=(q,sort)=>{
+ const saved=Object.entries(P.state).filter(([k,v])=>k.startsWith('job-live-')&&v&&typeof v==='object').map(x=>x[1])
+ const pool=[...new Map([...saved,...(vacancies||[])].map(j=>[j.id,j])).values()]
+ const shown=pool.filter(j=>{
+ const text=[j.title,j.company,j.location].join(' ').toLowerCase()
+ return /^https:\/\/jobs\.lever\.co\/[a-z]+\/[a-f0-9-]{36}$/.test(j.url)&&q.split(/\s+/).every(s=>text.includes(s))&&(!sort||sort==='saved'&&P.state['job-live-'+j.id]||text.includes(sort.toLowerCase()))
+ })
+ $('vacancies').innerHTML='<h2>Job openings</h2><p class="muted">'+(vacancies===null?'Checking employer feeds…':vacancies.length?'From employer listings on Lever. Saved roles can remain after closing. Verify availability before applying.':'Live listings unavailable. Check employer pages below.')+'</p><div class="grid">'+shown.map((j,i)=>{
+ const item=P.state['job-live-'+j.id]
+ return '<article><small>'+e(j.company)+'</small><h3>'+e(j.title)+'</h3><p>'+e(j.location)+'</p><label>Track application<select data-open="'+i+'"><option value="">Untracked</option>'+statuses.map(s=>'<option '+(item?.status===s?'selected':'')+'>'+s+'</option>').join('')+'</select></label><div class="actions">'+line(j.url,'View opening')+'</div></article>'
+ }).join('')+'</div><h2>Employer pages</h2>'
+ $('vacancies').querySelectorAll('select').forEach(s=>s.onchange=async()=>{const j=shown[+s.dataset.open];await save('job-live-'+j.id,s.value?{...j,status:s.value}:null);draw()})
+ return shown.length
+ }
+ const draw=()=>{
+ let q=$('filter').value.trim().toLowerCase(),sort=$('sort').value,h=work?0:Math.min(500,Math.max(1,+$('hours').value||1))
+ let rows=data.map((r,i)=>[r,i]).filter(([r,i])=>q.split(/\s+/).every(word=>r.slice(0,3).join(' ').toLowerCase().includes(word))&&(sort==='saved'?P.state['fav-'+kind+'-'+i]:!work||!sort||sort===r[1]))
+ if(sort==='price')rows.sort((a,b)=>price(a[0])-price(b[0]))
+ if(!work){$('maps').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('flight schools '+(q||'near me'))
+ $('quotes').innerHTML=Object.entries(P.state).filter(([k])=>k.startsWith('school-')).map(([key,r])=>`<p>${e(r.name)} · $${e(r.cost)}/hr · $${(Number(r.cost)*h).toFixed(2)} for ${h} hr <button data-remove="${e(key)}">Remove</button></p>`).join('')
+ $('quotes').querySelectorAll('button').forEach(b=>b.onclick=async()=>{await save(b.dataset.remove,null);draw()})}
+ $('count').textContent=(rows.length+(work?listLive(q,sort):0))+' results'
+ $('results').innerHTML=rows.map(([r,i])=>`<article><small>${r[1]}</small><h3>${r[0]}</h3><p>${r[2]}</p>${work?`<label>Application status<select data-job="${i}">${statuses.map(t=>`<option ${P.state['job-'+i]===t?'selected':''}>${t}</option>`).join('')}</select></label>`:`<div class="money">${isFinite(price(r))?'$'+price(r)+'/hr':'Request quote'}</div><p>${r[6]?'Combined rate':'Rental '+(r[3]?'$'+r[3]:'TBC')+' · CFI '+(r[4]?'$'+r[4]:'TBC')}<br>${isFinite(price(r))?h+' dual hours ≈ $'+(price(r)*h).toLocaleString('en-US'):''}</p>`}<div class="actions">${favorite('fav-'+kind+'-'+i)}${line(r[work?3:5],work?'Careers':'School rates')}</div></article>`).join('')||'<p>No matches. Try a broader search or clear the filter.</p>'
+ main.querySelectorAll('[data-job]').forEach(s=>s.onchange=async()=>{await save('job-'+s.dataset.job,s.value);await save('fav-jobs-'+s.dataset.job,true);draw()})
+ }
+ $('filter').oninput=$('sort').onchange=draw
+ if(!work){$('hours').oninput=draw;$('quote').onsubmit=async ev=>{ev.preventDefault();let f=ev.target.elements;await save('school-'+Date.now(),{name:f[0].value,cost:(+f[1].value + +f[2].value).toFixed(2)});ev.target.reset();draw()}}
+ draw()
+}
+function lab(i){
+ if(!cases[i]){main.innerHTML=`<div class="grid">${cases.map(([title,loc],j)=>`<article><small>File 0${j+1} · ${P.state['case-'+j]?'Closed':'Open'}</small><h2>${title}</h2><p>${loc}</p><progress value="${P.state['case-'+j]?3:Number(P.state['draft-'+j]?.step)||0}" max="3"></progress><p>${line('#lab/'+j,P.state['case-'+j]?'Read debrief':'Examine file')}</p></article>`).join('')}</div><p>These exercises summarize NTSB investigations. Each debrief links to the original findings.</p>`;return}
+ let [title,loc,flight,clues,opts,right,why,url]=cases[i],k='case-'+i,d='draft-'+i
+ let done=P.state[k],step=done?3:Math.max(1,Math.min(3,+P.state[d]?.step||1))
+ main.innerHTML=`${line('#lab','All cases')}<article><small>${loc}</small><h2>${title}</h2><progress value="${step}" max="3"></progress>${clues.slice(0,step).map(([a,b],j)=>`<h3>0${j+1} / ${a}</h3><p>${b}</p>`).join('')}
+ ${done?`<h2>${flight} · ${done.pick===right?'Supported by evidence':'Review your finding'}</h2><p>Your finding — ${e(opts[done.pick])}</p><p>${e(done.notes)}</p><strong>${opts[right]}</strong><p>${why}</p><div class="actions">${line(url,'NTSB investigation')}<button id="retry">Try again</button></div>`:`<form id="finding"><label>Investigator notes<textarea maxlength="900" placeholder="Which evidence best supports your theory?">${e(P.state[d]?.notes)}</textarea></label>${step===3?'<h3>Which finding fits the evidence?</h3>'+opts.map((a,j)=>`<label class="question"><input type="radio" required name="pick" value="${j}">${a}</label>`).join(''):''}<button class="primary">${step===3?'Compare with the NTSB':'Open next exhibit'}</button></form>`}</article>`
+ if(done)$('retry').onclick=async()=>{await save(k,null);await save(d,null);lab(i)}
+ else $('finding').onsubmit=async ev=>{ev.preventDefault();let notes=ev.target.querySelector('textarea').value;if(step===3)await save(k,{pick:+ev.target.elements.pick.value,notes});else await save(d,{step:step+1,notes});lab(i);main.scrollIntoView()}
+}
+function board(){
+ const layouts={vfr:['Aircraft / date','Departure → destination','Route & checkpoints','Weather / ATIS','Ground & tower','Approach / departure','Fuel & time notes','Alternate / reminders'],ifr:['Aircraft / date','Departure → destination','Cleared to','Route','Altitude','Frequency','Transponder','Approach / alternate']}
+ let type=localStorage.getItem('hp.layout')==='ifr'?'ifr':'vfr',key='board-'+type,doc=P.state[key]||{},strokes=Array.isArray(doc.ink)?doc.ink:[]
+ main.innerHTML=`<div class="actions noprint"><select style="width:auto" id="layout" aria-label="Template"><option value="vfr">VFR notes</option><option value="ifr">IFR clearance</option></select><button class="primary" id="keep">Save board</button><button id="print">Print / PDF</button><button id="clear">Clear</button></div><p class="noprint muted">Save before leaving. Each template has its own storage. Verify entries against current flight information. Avoid personal or sensitive details.</p>
+ <div class="sheet"><h2>The Holding Pattern · ${type.toUpperCase()}</h2><div class="two">${layouts[type].map((f,i)=>`<label>${f}<textarea maxlength="550" rows="2" style="min-height:64px">${e(doc[i])}</textarea></label>`).join('')}</div><label>Additional notes<textarea maxlength="1800">${e(doc[8])}</textarea></label><canvas width="1200" height="400" aria-label="Handwriting scratchpad"></canvas><button class="noprint" id="undo">Undo stroke</button></div>`
+ let c=main.querySelector('canvas'),ctx=c.getContext('2d'),active=false,dirty=false
+ function paint(){ctx.clearRect(0,0,1200,400);ctx.lineWidth=4;ctx.lineCap='round';ctx.strokeStyle='#173c64';for(let path of strokes){ctx.beginPath();for(let [x,y] of path)ctx.lineTo(x,y);ctx.stroke()}}
+ function mark(){dirty=true;msg('Unsaved changes · Select Save board to keep these notes')}
+ function move(ev){if(!active)return;let r=c.getBoundingClientRect();let p=[Math.round((ev.clientX-r.left)*1200/r.width),Math.round((ev.clientY-r.top)*400/r.height)];if(strokes.flat().length>=8500){active=false;msg('Scratchpad full. Undo a stroke or print this board.');return}strokes.at(-1).push(p);paint();mark()}
+ c.onpointerdown=ev=>{c.setPointerCapture(ev.pointerId);strokes.push([]);active=true;move(ev)}
+ c.onpointermove=move;c.onlostpointercapture=()=>active=false
+ $('undo').onclick=()=>{strokes.pop();paint();mark()};paint()
+ let fields=[...main.querySelectorAll('textarea')]
+ fields.forEach(t=>{t.oninput=mark})
+ $('layout').value=type;$('layout').onchange=ev=>{if(dirty&&!confirm('Discard unsaved changes?')){ev.target.value=type;return}localStorage.setItem('hp.layout',ev.target.value);board()}
+ $('keep').onclick=async()=>{await save(key,{...fields.map(t=>t.value),ink:structuredClone(strokes)});dirty=false}
+ $('clear').onclick=async()=>{if(confirm('Clear this template including saved notes?')){await save(key,null);board()}}
+ $('print').onclick=()=>{main.querySelectorAll('.printlabel').forEach(n=>n.remove());fields.forEach(t=>{let out=document.createElement('span');out.className='printlabel';out.textContent=t.value;t.after(out)});window.print()}
+}
+async function community(kind){
+ let qa=kind==='question',current=epoch
+ main.innerHTML=`<div class="two"><article><h2>${qa?'Send a training question':'Tell your story'}</h2><p>${qa?'What would you like a flight instructor to explain? Include the certificate you’re studying for if relevant.':'What happened, what surprised you, and what would you change? Remove names, dates, tail numbers and identifying details.'}</p>
+ <form id="send"><label>${qa?'Your question':'Your experience'}<textarea style="min-height:165px" required minlength="15" maxlength="1600"></textarea></label><p class="muted">No account attached. A moderator may edit for clarity and privacy before publishing here. Hosting providers may keep connection logs. ${line('#privacy','Privacy')}</p><label class="question"><input type="checkbox" required> I agree to review and possible public posting.</label><button class="primary">Send for review</button><p id="sent" role="status"></p></form></article><section><h2>${qa?'Instructor answers':'Community lessons'}</h2><div id="feed">Checking for published posts…</div></section></div>
+ <p class="muted">${qa?'This queue is not monitored for urgent questions. Ask your own instructor about decisions for a specific flight.':'This community page does not file a safety report or provide confidentiality protections. For formal reporting, see <a href="https://asrs.arc.nasa.gov/">NASA ASRS</a>.'}</p>`
+ $('send').onsubmit=async ev=>{
+ ev.preventDefault();let form=ev.target,button=form.querySelector('button'),label=$('sent')
+ button.disabled=true;label.textContent='Submitting…'
+ try{await P.api('submit',{kind,body:form.querySelector('textarea').value.trim()},'');form.reset();label.textContent='Received for review. Your submission is private until approved.'}catch(err){label.textContent=err.message}finally{button.disabled=false}}
+ try{
+ const list=(await P.api('feed',{},'')).filter(x=>x.kind===kind)
+ if(current!==epoch)return
+ $('feed').innerHTML=list.map(x=>`<article><pre>${e(x.body)}</pre>${x.answer?`<small>${qa?'Instructor response':'Moderator note'}</small><pre>${e(x.answer)}</pre>`:''}</article>`).join('')||`<article><h3>${qa?'No answers published yet':'No stories published yet'}</h3><p>${qa?'While you wait, explore the mock oral questions.':'Be the first to share a lesson, or try an investigation.'}</p>${qa?line('cfi.html#orals','Mock orals'):line('#lab','Open the lab')}</article>`
+ }catch(err){if(current===epoch)$('feed').textContent='Could not load posts. Please try again later.'}
+}
+function moderation(){
+ main.innerHTML='<form id="review"><label>Moderator key<input type="password" autocomplete="off" required></label><button>Open review queue</button></form><section id="items"></section>'
+ $('review').onsubmit=async ev=>{ev.preventDefault();mod=ev.target.elements[0].value;ev.target.reset();await refresh('review',{})}
+ async function refresh(op,data){
+ try{
+ const list=await P.api(op,data,mod)
+ if(page!=='review')return
+ msg(list.length+' submissions · Only publish instructor responses you have verified.')
+ $('items').innerHTML=list.map(x=>`<article><small>${x.live?'Published':'Pending'} · ${e(x.kind)} · #${x.id}</small><form data-id="${x.id}"><label>Public text<textarea required maxlength="1600">${e(x.body)}</textarea></label><label>${x.kind==='question'?'Verified instructor answer':'Optional moderator note'}<textarea maxlength="4000" ${x.kind==='question'?'required':''}>${e(x.answer)}</textarea></label><div class="line"><button class="primary">Publish</button><button type="button">Delete</button></div></form></article>`).join('')
+ for(let f of $('items').querySelectorAll('form')){
+ f.onsubmit=ev=>{ev.preventDefault();if(confirm('Publish this reviewed text publicly?'))refresh('publish',{id:+f.dataset.id,body:f.elements[0].value,answer:f.elements[1].value})}
+ f.querySelector('[type=button]').onclick=()=>{if(confirm('Permanently delete this submission?'))refresh('remove',{id:+f.dataset.id})}
+ }
+ }catch(err){msg(err.message)}
+ }
+}
+function render(){
+ epoch++;mod='';msg('')
+ const [k,n]=location.hash.slice(1).split('/')
+ page=Object.hasOwn(pages,k)?k:'home'
+ const [title,description]=pages[page]
+ $('tag').textContent=tools.includes(page)?'The Holding Pattern / 0'+(tools.indexOf(page)+1):'The Holding Pattern'
+ $('sign').textContent=P.name||'Sign in'
+ document.querySelector('h1').textContent=title;document.title=title+' • The Holding Pattern';$('intro').textContent=description
+ $('tabs').innerHTML=tools.map(t=>`<a href="#${t}" ${page===t?'aria-current="page"':''}>${pages[t][2]}</a>`).join('')
+ if(page==='home')home()
+ if(page==='account')account()
+ if(page==='schools'||page==='jobs')directory(page==='jobs')
+ if(page==='lab')lab(n===undefined?NaN:Number(n))
+ if(page==='board')board()
+ if(page==='question'||page==='confession')community(page)
+ if(page==='review')moderation()
+ if(page==='privacy')main.innerHTML=`<article><h2>Accounts and notes</h2><p>Guest data stays in this browser. Signed-in goals, saved items, training results and saved kneeboard notes go to the site’s Railway database. Passwords are salted and hashed. A session token lives in this tab for up to seven days. Save your private recovery code. Account deletion removes your account and synced items.</p><h2>Submissions</h2><p>Questions and confessions are sent without your login. The submission database stores the category, text, review status, ID and response. The service briefly uses a network identifier to limit spam. Hosting providers may retain technical logs. Do not include personal information. Submissions may remain until removed by a moderator. Contact TheHoldingPattern@Outlook.com to request removal using the text or post details.</p><button id="erase">Clear guest data</button></article>`
+ if($('erase'))$('erase').onclick=()=>{if(confirm('Remove guest progress and notes from this browser?')){localStorage.removeItem('hp.guest');location.reload()}}
+ window.scrollTo(0,0)
+}
+window.addEventListener('hashchange',render)
+P.refresh().then(render).catch(err=>{render();msg('Could not load account data. Refresh before saving. '+err.message)})
