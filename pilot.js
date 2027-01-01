@@ -4,6 +4,8 @@ const escapeText=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const e=escapeText, msg=t=>$('status').textContent=t, line=(url,text)=>`<a href="${e(url)}">${e(text)} →</a>`
 const pages={
 home:['My Hangar','Pick up where you left off. Track your training, practice a case or plan your next flight.','Dashboard'],
+profile:['Pilot Profile','Showcase your aviation experience, goals and interests.','Pilot Profile'],
+crew:['Crew Board','Find aviation friends, study partners, mentors and online flight simulator companions.','Crew Board'],
 schools:['Flight School Finder','Search by school, location or airplane. Compare hourly costs and keep a shortlist.','Schools'],
 lab:['Accident Investigation Lab','Open the evidence, make a finding and compare it with the NTSB report.','Investigations'],
 board:['Digital Kneeboard','Set up your flight notes, write on the scratchpad or print a copy.','Kneeboard'],
@@ -13,7 +15,7 @@ confession:['Anonymous Aviation Confessions','Share a lesson you learned the har
 account:['Pilot account','Sign in to sync across devices. Guest activity stays in this browser.'],
 review:['Admin Dashboard','View account activity and review community submissions.'],
 privacy:['Your data','Choose what to save and what to share.']}
-const tools=Object.keys(pages).slice(0,7)
+const tools=Object.keys(pages).slice(0,9)
 const schools=[
 ['DZ Aviation','Orlando, FL · Florida','Cessna 172',165,75,'https://www.flydz.co/rates/'],
 ['DZ Aviation','Orlando, FL · Florida','Piper Archer',185,75,'https://www.flydz.co/rates/'],
@@ -460,13 +462,14 @@ function render(){
  document.querySelector('h1').textContent=title;document.title=title+' • The Holding Pattern';$('intro').textContent=description
  $('tabs').innerHTML=tools.map(t=>`<a href="#${t}" ${page===t?'aria-current="page"':''}>${pages[t][2]}</a>`).join('')
  if(page==='home')home()
+ if(page==='profile'||page==='crew'){const now=epoch;window.HangarProfiles[page](P,main,msg,()=>epoch===now)}
  if(page==='account'){if(n==='reset')resetForm(location.hash.split('/')[2]||'');else account(n==='register'?'register':'login')}
  if(page==='schools'||page==='jobs')directory(page==='jobs')
  if(page==='lab')lab(n===undefined?NaN:Number(n))
  if(page==='board')board()
  if(page==='question'||page==='confession')community(page)
  if(page==='review')moderation()
- if(page==='privacy')main.innerHTML=`<article><h2>Accounts and notes</h2><p>Guest data stays in this browser. Signed-in goals, saved items, training results and saved kneeboard notes go to the site’s Railway database. Site administrators can see your username, email, sign-in and activity dates, and training totals. Email addresses are used for sign-in, verification and password recovery. When enabled, Resend handles account emails. Passwords are salted and hashed. A session token lives in this tab for up to seven days. Save your private recovery code. Account deletion removes your account and synced items. Administrators retain the username change log with your account ID, old and new usernames and timestamps, even after deletion.</p><h2>Submissions</h2><p>You must sign in to read and submit posts. The site checks your session but does not attach your username or email to a question or confession. Private messages include the sender and recipient usernames and are stored on the server. Deleting an account removes its messages for both participants. The submission database stores the category, text, review status, ID and response. The service uses a network identifier to limit spam and keeps a keyed fingerprint of the last IP used for sign-in or account activity to enforce network bans. Active IP bans remain until lifted. Hosting providers may retain technical logs. Do not include personal information. Submissions may remain until removed by a moderator. Contact TheHoldingPattern@Outlook.com to request removal using the text or post details.</p><button id="erase">Clear guest data</button></article>`
+ if(page==='privacy')main.innerHTML=`<article><h2>Accounts and notes</h2><p>Guest data stays in this browser. Signed-in goals, saved items, training results and saved kneeboard notes go to the site’s Railway database. Site administrators can see your username, email, sign-in and activity dates, and training totals. Pilot profiles and pictures are stored in the account database. Profiles are private unless you choose to list them on the Crew Board. Listed details are visible to signed-in members; you can unlist your profile at any time. Do not include private contact information or certificate numbers. Profile qualifications are self-reported. Email addresses are used for sign-in, verification and password recovery. When enabled, Resend handles account emails. Passwords are salted and hashed. A session token lives in this tab for up to seven days. Save your private recovery code. Account deletion removes your account and synced items. Administrators retain the username change log with your account ID, old and new usernames and timestamps, even after deletion.</p><h2>Submissions</h2><p>You must sign in to read and submit posts. The site checks your session but does not attach your username or email to a question or confession. Private messages include the sender and recipient usernames and are stored on the server. Deleting an account removes its messages for both participants. The submission database stores the category, text, review status, ID and response. The service uses a network identifier to limit spam and keeps a keyed fingerprint of the last IP used for sign-in or account activity to enforce network bans. Active IP bans remain until lifted. Hosting providers may retain technical logs. Do not include personal information. Submissions may remain until removed by a moderator. Contact TheHoldingPattern@Outlook.com to request removal using the text or post details.</p><button id="erase">Clear guest data</button></article>`
  if($('erase'))$('erase').onclick=()=>{if(confirm('Remove guest progress and notes from this browser?')){localStorage.removeItem('hp.guest');location.reload()}}
  window.scrollTo(0,0)
 }

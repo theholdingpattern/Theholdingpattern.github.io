@@ -71,3 +71,30 @@ nav a{grid-column:span 2}nav a:nth-child(n+4){grid-column:span 3}
 .activitybars div{flex:1;min-width:14px;text-align:center}
 .activitybars i{display:block;background:linear-gradient(#ff7179,#ac1423);border-radius:4px;margin:6px auto;width:85%}
 @media(max-width:600px){#lookup input{flex-basis:100%}#items .danger{margin-left:0}#items .pilotrow{gap:12px}#numbers strong{font-size:22px}}
+
+/* Pilot profile and Crew Board */
+.profile-layout{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.5fr);gap:16px;align-items:start}
+.profile-layout>article{margin:0}.profile-preview{position:sticky;top:16px}
+.crew-heading,.profile-picture,.crew-intro{display:flex;gap:16px;align-items:center}
+.crew-heading{margin:14px 0 8px}.crew-heading h2{margin:0;font-size:24px;overflow-wrap:anywhere}.crew-heading p{margin:5px 0 0}
+.crew-avatar{display:block;width:82px;height:82px;aspect-ratio:1;object-fit:cover;border-radius:50%;border:2px solid #ff5963;flex:none}
+.avatar-placeholder{display:grid;place-items:center;font:700 29px Barlow,Arial;background:linear-gradient(140deg,#48232a,#1a1a21);color:#ffdadd}
+.profile-picture{align-items:flex-start;margin:15px 0}.profile-picture>div:last-child{min-width:0;flex:1}.profile-picture input{font-size:14px;padding:8px}
+.profile-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.profile-bio{white-space:pre-wrap;line-height:1.6}
+.profile-details{display:grid;gap:8px;margin:16px 0 10px}.profile-details>div{border-top:1px solid #39373d;padding-top:9px}
+.profile-details dt{color:#c3bfc8;font-size:12px;font-weight:650}.profile-details dd{margin:2px 0 0;white-space:pre-wrap;font-size:15px}
+.crew-tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.crew-tags span{font-size:13px;padding:5px 9px;border-radius:20px;background:#322127;border:1px solid #734248;color:#ffb3b9}
+#profileForm fieldset{min-width:0;border:1px solid var(--edge);border-radius:12px;padding:12px;margin:4px 0 16px}#profileForm legend{font-weight:700;padding:0 5px}
+.crew-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.crew-checks label,.crew-toggle{display:flex;align-items:flex-start;gap:8px;font-size:14px;margin:0;cursor:pointer}
+.crew-checks input,.crew-toggle input{width:auto;flex:none;accent-color:#ff5963;min-width:16px;min-height:16px;margin:3px 0}
+.crew-toggle{padding:13px;border:1px solid #85434a;border-radius:12px;background:#2b1d23;margin:10px 0 16px}
+.crew-toggle strong{font:700 16px Barlow,Arial;display:block}.crew-toggle small{font:400 13px/1.5 system-ui;display:block;text-transform:none;letter-spacing:0;color:#d2c8cc;margin-top:5px}
+.crew-intro{justify-content:space-between;flex-wrap:wrap}.crew-intro>div{flex:1 1 290px}.crew-intro p{margin-bottom:6px}
+.crew-filter{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;max-width:none;margin-top:16px}
+.crew-filter label{margin:0}.crew-filter button{min-height:45px}.crew-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.crew-card .crew-heading{align-items:center}.crew-card .crew-heading h2{font-size:23px}.crew-card .actions{margin-top:auto}
+.crew-compose{margin-top:12px}.crew-compose[hidden]{display:none}
+@media(max-width:850px){.crew-filter{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-layout{grid-template-columns:1fr}.profile-preview{position:static}}
+@media(max-width:620px){.crew-grid,.profile-fields,.crew-filter,.crew-checks{grid-template-columns:1fr}.crew-avatar{width:72px;height:72px}.profile-picture{gap:12px}}
