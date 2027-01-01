@@ -70,6 +70,14 @@ header{gap:5px}header a{font-size:14px}header img{width:39px}
 <script>
 const directory = `
 #Study aids
+A TOMATO FLAMES|Day VFR equipment mnemonic|A — Airspeed indicator / T — Tachometer for each engine / O — Oil pressure gauge for each pressure-lubricated engine / M — Manifold pressure gauge for each altitude engine / A — Altimeter / T — Temperature gauge for each liquid-cooled engine / O — Oil temperature gauge for each air-cooled engine / F — Fuel gauge for each tank / L — Landing gear position indicator if retractable / A — Anticollision lights when required / M — Magnetic direction indicator / E — Emergency locator transmitter when required / S — Safety belts and required restraints|Study aid for 14 CFR 91.205(b); consult the actual regulation for applicability and additional requirements.
+FLAPS|Additional night VFR equipment mnemonic|F — Fuses if applicable / L — Landing light if operated for hire / A — Anticollision lights / P — Position lights / S — Source of electrical energy|See 14 CFR 91.205(c) for exact requirements.
+GRABCARD|IFR equipment mnemonic|G — Generator or alternator / R — Radio communication and navigation equipment / A — Altimeter adjustable for barometric pressure / B — Ball (slip-skid indicator) / C — Clock / A — Attitude indicator / R — Rate-of-turn indicator / D — Direction indicator|See 14 CFR 91.205(d) for requirements and exceptions.
+ARROW|Aircraft documents memory aid|A — Airworthiness certificate / R — Registration certificate / R — Radio station license when required / O — Operating limitations / W — Weight and balance information|Radio licensing generally applies to international operations; consult applicable rules.
+AVEF|IFR lost communications route priority|A — Assigned / V — Vectored / E — Expected / F — Filed|Review 14 CFR 91.185, including the specific rule when being radar vectored and the VFR conditions provision.
+MEA (lost comms)|IFR lost communications altitude mnemonic|M — Minimum IFR altitude / E — Expected altitude / A — Assigned altitude|Fly the highest applicable altitude for the route segment under 14 CFR 91.185.
+SAFETY|Passenger briefing mnemonic|S — Seat belts / A — Air vents / F — Fire extinguisher / E — Exits / T — Traffic and talking / Y — Your questions|Adapt the briefing to the aircraft and operation.
+ABCDE|Engine failure memory aid|A — Airspeed / B — Best landing area / C — Checklist / D — Declare emergency / E — Execute landing|One common training version; follow the aircraft emergency procedures.
 ICE FLAGS|Eight spatial disorientation illusions|I — Inversion / C — Coriolis / E — Elevator / F — False horizon / L — The leans / A — Autokinesis / G — Graveyard spiral / S — Somatogravic|This version follows the reel. Some instructors also group the graveyard spin under G. A spin and a spiral are different situations.
 IMSAFE|Personal fitness check|I — Illness / M — Medication / S — Stress / A — Alcohol / F — Fatigue / E — Emotion|Use this before deciding whether you’re fit to fly. Some versions use E for eating.
 PAVE|Four areas of flight risk|P — Pilot / A — Aircraft / V — enVironment / E — External pressures|A promise to arrive by noon is an external pressure. Ask how it might affect a diversion decision.
@@ -79,6 +87,14 @@ DECIDE|A decision-making process|D — Detect a change / E — Estimate the need
 GUMPS|Common before-landing memory aid|G — Gas / U — Undercarriage / M — Mixture / P — Propeller / S — Switches or seat belts|Versions vary by airplane and instructor. Use the checklist for the airplane you fly.
 CRAFT|IFR clearance shorthand|C — Clearance limit / R — Route / A — Altitude / F — Frequency / T — Transponder code|Set up these five headings before copying a clearance. Write down any additional instructions too.
 #Flight basics
+EAS|Equivalent airspeed|Calibrated airspeed corrected for compressibility effects.
+Vx|Best angle of climb speed|Greatest altitude gain per horizontal distance.
+Vy|Best rate of climb speed|Greatest altitude gain per unit of time.
+Va|Design maneuvering speed|Use aircraft-specific values and limitations; it does not protect against every control input.
+Vne|Never exceed speed|The speed that must not be exceeded.
+Vno|Maximum structural cruising speed|Above this speed, operate only in smooth air and with caution, within limitations.
+Vfe|Maximum flap extended speed|Observe the applicable limit for the flap setting.
+Vg|Best glide speed|Common training notation; consult the POH for the published speed.
 IFR|Instrument flight rules|Rules for conducting instrument flight. You can fly IFR in clear weather.
 VFR|Visual flight rules|Rules for visual flight. Weather minimums depend on airspace, altitude and other conditions.
 IMC|Instrument meteorological conditions|Weather below the applicable visual meteorological conditions minimums. IFR describes rules and IMC describes weather.
@@ -99,6 +115,12 @@ POH|Pilot’s operating handbook|A model-specific reference for systems, perform
 AFM|Airplane flight manual|An approved source of aircraft operating limitations, procedures and performance information.
 MEL|Minimum equipment list|An approved list that specifies when an aircraft may operate with particular equipment inoperative, subject to conditions.
 #Weather
+CAVOK|Ceiling and visibility OK|International weather reporting code with specific visibility, cloud and weather criteria.
+FZRA|Freezing rain|Liquid precipitation that freezes on contact with suitable surfaces.
+CB|Cumulonimbus|Cloud associated with thunderstorms and significant hazards.
+TCU|Towering cumulus|A vertically developing cumulus cloud.
+TEMPO|Temporary fluctuations|Forecast conditions expected temporarily during the specified period.
+BECMG|Becoming|A forecast transition used in international TAFs.
 METAR|Aviation routine weather report|An observation for an airport at a given time. Compare it with the forecast before departure.
 TAF|Terminal aerodrome forecast|Expected conditions near an airport over a stated period. Look at the forecast group covering your arrival time.
 SPECI|Aviation selected special weather report|An unscheduled observation issued when specified changes or events occur between routine observations.
@@ -116,6 +138,14 @@ BKN|Broken cloud layer|Five to seven eighths of the sky covered. BKN020 means a 
 OVC|Overcast|Eight eighths of the sky covered. OVC008 means an overcast base 800 feet above the station.
 SCT|Scattered clouds|Three to four eighths of the sky covered. A scattered layer alone does not establish a ceiling.
 #Radio & airports
+AIM|Aeronautical Information Manual|FAA guidance on flight procedures and the national airspace system.
+NAS|National Airspace System|The interconnected U.S. airspace, facilities and services.
+MOA|Military operations area|Special use airspace established to separate certain military training activities from IFR traffic.
+SUA|Special use airspace|Airspace with activities or restrictions requiring particular attention.
+SFRA|Special flight rules area|Airspace subject to special operating rules.
+MEF|Maximum elevation figure|Sectional chart figure representing the highest known feature within a quadrangle with applicable allowances.
+RVR|Runway visual range|Instrumentally derived distance a pilot can see along a runway.
+FOD|Foreign object debris or damage|Objects that can damage aircraft, or the resulting damage.
 ATC|Air traffic control|The service that manages traffic and provides separation as applicable to the operation and airspace.
 ATIS|Automatic terminal information service|A repeating airport information broadcast. The identifying letter tells the controller which update you received.
 CTAF|Common traffic advisory frequency|A designated frequency for airport traffic advisories when a control tower is not operating.
@@ -130,6 +160,16 @@ PAPI|Precision approach path indicator|A visual approach aid. On a standard four
 VASI|Visual approach slope indicator|Runway lights that show vertical guidance through combinations of red and white.
 LAHSO|Land and hold short operations|A landing operation with a clearance to stop before a specified point on the runway.
 #Navigation & IFR
+MOCA|Minimum obstruction clearance altitude|Published route altitude providing obstacle clearance and specified navigation signal coverage.
+OROCA|Off-route obstruction clearance altitude|Charted altitude providing obstacle clearance within a defined area; does not assure navigation or communications coverage.
+MVA|Minimum vectoring altitude|Lowest altitude normally available to controllers for radar vectors in a defined sector.
+ODP|Obstacle departure procedure|Published procedure designed to provide obstacle clearance on departure.
+IF|Intermediate fix|Identifies the beginning of an intermediate approach segment.
+VDP|Visual descent point|Defined point on a straight-in nonprecision approach from which normal visual descent may begin when requirements are met.
+CDI|Course deviation indicator|Displays lateral deviation from a selected navigation course.
+HSI|Horizontal situation indicator|Combines heading and navigation course information.
+AHRS|Attitude and heading reference system|Provides attitude and heading information to aircraft displays.
+ADC|Air data computer|Processes air pressure and related inputs to derive air data.
 GPS|Global positioning system|A satellite navigation system used to determine position, speed and time.
 WAAS|Wide area augmentation system|Improves GPS accuracy and integrity for equipped users and supports eligible LPV approaches.
 VOR|VHF omnidirectional range|A ground navigation aid. A radial describes a magnetic bearing from the station in most U.S. installations.
@@ -150,6 +190,11 @@ MEA|Minimum en route altitude|A published route altitude providing obstacle clea
 SID|Standard instrument departure|A published IFR departure procedure connecting an airport to the en route environment.
 STAR|Standard terminal arrival|A published IFR arrival route linking the en route structure to the terminal area.
 #Training
+FOI|Fundamentals of instruction|Knowledge of learning, teaching, assessment and instructor responsibilities.
+IACRA|Integrated Airman Certification and Rating Application|FAA online airman application system.
+FRAT|Flight risk assessment tool|Structured method for identifying and evaluating flight risks.
+WINGS|FAA pilot proficiency program|Voluntary continuing training and proficiency program.
+NTSB|National Transportation Safety Board|Independent U.S. agency that investigates transportation accidents.
 ACS|Airman certification standards|The FAA standards used to evaluate knowledge, risk management and skills for a certificate or rating.
 CFI|Certificated flight instructor|An instructor who provides flight training within the privileges of their certificate and ratings.
 CFII|Instrument flight instructor|Common shorthand for a flight instructor with an instrument rating on the instructor certificate.
