@@ -131,7 +131,7 @@ async function account(mode='login',features){
  $('logout').onclick=async()=>{try{await P.api('logout')}finally{P.clear();location.hash='home'}}
  $('delete').onsubmit=async ev=>{ev.preventDefault();if(confirm('Permanently delete your account and progress?'))try{await P.api('delete',{password:ev.target.elements[0].value});P.clear();location.hash='home'}catch(err){msg(err.message)}}
  return}
- main.innerHTML=`<article><div class="actions">${Object.entries({login:'Sign in',register:'Create account',recover:'Use recovery code'}).map(([k,v])=>`<button data-mode="${k}" aria-pressed="${mode===k}">${v}</button>`).join('')}</div><p>${mode==='register'?'Choose a username of 3–24 letters, numbers, hyphens or underscores.'+' Site administrators can see your username and email.'+(features.emailLogin?'':' Use your username to sign in until email sign-in is available.'):mode==='recover'?'Use your username and private recovery code.':''}</p><form id="access"><label>${mode==='login'&&features.emailLogin?'Username or email':'Username'}<input name="name" autocomplete="username" required maxlength="${mode==='login'&&features.emailLogin?254:24}" autocapitalize="none" spellcheck="false"></label>${mode==='register'?emailField:''}${mode==='recover'?'<label>Private recovery code<input type="password" name="code" required></label>':''}<label>${mode==='recover'?'New password':'Password'} · 12 characters minimum<input name="password" autocomplete="${mode==='login'?'current-password':'new-password'}" type="password" minlength="12" maxlength="128" required></label><button class="primary">${mode==='login'?'Sign in':mode==='recover'?'Reset password':'Create account'}</button></form></article>`
+ main.innerHTML=`<article><div class="actions">${Object.entries({login:'Sign in',register:'Create account',recover:'Use recovery code'}).map(([k,v])=>`<button data-mode="${k}" aria-pressed="${mode===k}">${v}</button>`).join('')}</div><p>${mode==='register'?'Choose a username of 3–24 letters, numbers, hyphens or underscores. Usernames are case-sensitive.'+' Site administrators can see your username and email.'+(features.emailLogin?'':' Use your username to sign in until email sign-in is available.'):mode==='recover'?'Use your exact username and private recovery code.':'Usernames are case-sensitive.'}</p><form id="access"><label>${mode==='login'&&features.emailLogin?'Username or email':'Username'}<input name="name" autocomplete="username" required maxlength="${mode==='login'&&features.emailLogin?254:24}" autocapitalize="none" spellcheck="false"></label>${mode==='register'?emailField:''}${mode==='recover'?'<label>Private recovery code<input type="password" name="code" required></label>':''}<label>${mode==='recover'?'New password':'Password'} · 12 characters minimum<input name="password" autocomplete="${mode==='login'?'current-password':'new-password'}" type="password" minlength="12" maxlength="128" required></label><button class="primary">${mode==='login'?'Sign in':mode==='recover'?'Reset password':'Create account'}</button></form></article>`
  main.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>account(b.dataset.mode,features))
  if(mode==='login'){
   $('access').insertAdjacentHTML('afterend','<button id="forgot">Forgot password?</button>')
@@ -354,7 +354,7 @@ function moderation(){
   f.onsubmit=ev=>{ev.preventDefault();const body=f.elements[0].value.trim();if(body)manage({action:'announce',body,recipients:counts.total},'Send to all '+counts.total+' pilots? This cannot be recalled.\n\n'+body)}
  }
  function ownerTools(r){
-  const rename=`<details><summary>Change username</summary><form class="line" data-rename="${r.pilot}"><label>New username<input name="next" placeholder="3–24 characters" minlength="3" maxlength="24" autocapitalize="none" required></label><button>Rename pilot</button></form></details>`
+  const rename=`<details><summary>Change username</summary><form class="line" data-rename="${r.pilot}"><label>New username (case-sensitive)<input name="next" placeholder="3–24 characters" minlength="3" maxlength="24" autocapitalize="none" required></label><button>Rename pilot</button></form></details>`
   if(!owner)return rename
   const button=(action,label,danger=false)=>`<button type="button" data-owner="${action}" data-pilot="${r.pilot}" class="${danger?'danger':''}">${label}</button>`
   return `${rename}<details class="owner-tools"><summary>Owner controls</summary>
@@ -376,7 +376,7 @@ function moderation(){
    ev.preventDefault()
    const rename=!!f.dataset.rename,r=pick(f.dataset.rename||f.dataset.delete),value=f.elements[0].value.trim()
    if(!rename&&value!==r.name){msg('Type the exact username to delete the account.');return}
-   manage({action:rename?'renameUser':'deleteUser',pilot:r.pilot,name:r.name,...(rename?{next:value}:{confirm:value})},rename?'Rename @'+r.name+' to @'+value.toLowerCase()+' and record this change?':'Permanently delete @'+r.name+' and all their saved data and private messages?','owner')
+   manage({action:rename?'renameUser':'deleteUser',pilot:r.pilot,name:r.name,...(rename?{next:value}:{confirm:value})},rename?'Rename @'+r.name+' to @'+value+' and record this change?':'Permanently delete @'+r.name+' and all their saved data and private messages?','owner')
   })
  }
 
