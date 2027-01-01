@@ -207,6 +207,7 @@ function board(){
  $('print').onclick=()=>{main.querySelectorAll('.printlabel').forEach(n=>n.remove());fields.forEach(t=>{let out=document.createElement('span');out.className='printlabel';out.textContent=t.value;t.after(out)});window.print()}
 }
 async function community(kind){
+ if(!P.name){main.innerHTML=`<article><small>Members only</small><h2>Sign in to join the conversation</h2><p>A My Hangar account is required to read posts, ask a CFI or share a confession.</p><div class="actions"><a href="#account">Sign in</a><a href="#account/register">Create account</a></div></article>`;return}
  let qa=kind==='question',current=epoch
  main.innerHTML=`<div class="two"><article><h2>${qa?'Send a training question':'Tell your story'}</h2><p>${qa?'What would you like a flight instructor to explain? Include the certificate you’re studying for if relevant.':'What happened, what surprised you, and what would you change? Remove names, dates, tail numbers and identifying details.'}</p>
  <form id="send"><label>${qa?'Your question':'Your experience'}<textarea style="min-height:165px" required minlength="15" maxlength="1600"></textarea></label><p class="muted">No account attached. A moderator may edit for clarity and privacy before publishing here. Hosting providers may keep connection logs. ${line('#privacy','Privacy')}</p><label class="question"><input type="checkbox" required> I agree to review and possible public posting.</label><button class="primary">Send for review</button><p id="sent" role="status"></p></form></article><section><h2>${qa?'Instructor answers':'Community lessons'}</h2><div id="feed">Checking for published posts…</div></section></div>
@@ -214,9 +215,9 @@ async function community(kind){
  $('send').onsubmit=async ev=>{
  ev.preventDefault();let form=ev.target,button=form.querySelector('button'),label=$('sent')
  button.disabled=true;label.textContent='Submitting…'
- try{await P.api('submit',{kind,body:form.querySelector('textarea').value.trim()},'');form.reset();label.textContent='Received for review. Your submission is private until approved.'}catch(err){label.textContent=err.message}finally{button.disabled=false}}
+ try{await P.api('submit',{kind,body:form.querySelector('textarea').value.trim()});form.reset();label.textContent='Received for review. Your submission is private until approved.'}catch(err){label.textContent=err.message}finally{button.disabled=false}}
  try{
- const list=(await P.api('feed',{},'')).filter(x=>x.kind===kind)
+ const list=(await P.api('feed')).filter(x=>x.kind===kind)
  if(current!==epoch)return
  $('feed').innerHTML=list.map(x=>`<article><pre>${e(x.body)}</pre>${x.answer?`<small>${qa?'Instructor response':'Moderator note'}</small><pre>${e(x.answer)}</pre>`:''}</article>`).join('')||`<article><h3>${qa?'No answers published yet':'No stories published yet'}</h3><p>${qa?'While you wait, explore the mock oral questions.':'Be the first to share a lesson, or try an investigation.'}</p>${qa?line('cfi.html#orals','Mock orals'):line('#lab','Open the lab')}</article>`
  }catch(err){if(current===epoch)$('feed').textContent='Could not load posts. Please try again later.'}
@@ -309,6 +310,7 @@ function moderation(){
 }
 window.addEventListener('pagehide',()=>{releaseAdmin();msg('')})
 function render(){
+ window.dispatchEvent(new Event('hp-account'))
  releaseAdmin();releaseAdmin=()=>{};epoch++;msg('')
  const [k,n]=location.hash.slice(1).split('/')
  page=Object.prototype.hasOwnProperty.call(pages,k)?k:'home'
@@ -318,13 +320,13 @@ function render(){
  document.querySelector('h1').textContent=title;document.title=title+' • The Holding Pattern';$('intro').textContent=description
  $('tabs').innerHTML=tools.map(t=>`<a href="#${t}" ${page===t?'aria-current="page"':''}>${pages[t][2]}</a>`).join('')
  if(page==='home')home()
- if(page==='account'){if(n==='reset')resetForm(location.hash.split('/')[2]||'');else account()}
+ if(page==='account'){if(n==='reset')resetForm(location.hash.split('/')[2]||'');else account(n==='register'?'register':'login')}
  if(page==='schools'||page==='jobs')directory(page==='jobs')
  if(page==='lab')lab(n===undefined?NaN:Number(n))
  if(page==='board')board()
  if(page==='question'||page==='confession')community(page)
  if(page==='review')moderation()
- if(page==='privacy')main.innerHTML=`<article><h2>Accounts and notes</h2><p>Guest data stays in this browser. Signed-in goals, saved items, training results and saved kneeboard notes go to the site’s Railway database. Site administrators can see your username, email, sign-in and activity dates, and training totals. Email addresses are used for sign-in, verification and password recovery. When enabled, Resend handles account emails. Passwords are salted and hashed. A session token lives in this tab for up to seven days. Save your private recovery code. Account deletion removes your account and synced items.</p><h2>Submissions</h2><p>Questions and confessions are sent without your login. The submission database stores the category, text, review status, ID and response. The service briefly uses a network identifier to limit spam. Hosting providers may retain technical logs. Do not include personal information. Submissions may remain until removed by a moderator. Contact TheHoldingPattern@Outlook.com to request removal using the text or post details.</p><button id="erase">Clear guest data</button></article>`
+ if(page==='privacy')main.innerHTML=`<article><h2>Accounts and notes</h2><p>Guest data stays in this browser. Signed-in goals, saved items, training results and saved kneeboard notes go to the site’s Railway database. Site administrators can see your username, email, sign-in and activity dates, and training totals. Email addresses are used for sign-in, verification and password recovery. When enabled, Resend handles account emails. Passwords are salted and hashed. A session token lives in this tab for up to seven days. Save your private recovery code. Account deletion removes your account and synced items.</p><h2>Submissions</h2><p>You must sign in to read and submit posts. The site checks your session but does not attach your username or email to a question or confession. Private messages include the sender and recipient usernames and are stored on the server. Deleting an account removes its messages for both participants. The submission database stores the category, text, review status, ID and response. The service briefly uses a network identifier to limit spam. Hosting providers may retain technical logs. Do not include personal information. Submissions may remain until removed by a moderator. Contact TheHoldingPattern@Outlook.com to request removal using the text or post details.</p><button id="erase">Clear guest data</button></article>`
  if($('erase'))$('erase').onclick=()=>{if(confirm('Remove guest progress and notes from this browser?')){localStorage.removeItem('hp.guest');location.reload()}}
  window.scrollTo(0,0)
 }
