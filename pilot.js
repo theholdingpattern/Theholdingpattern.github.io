@@ -11,7 +11,7 @@ jobs:['Aviation Job Board','Find an employer, open its hiring page and track you
 question:['Ask a CFI','Submit a flight training question for instructor review. Published answers are for study only.','Ask a CFI'],
 confession:['Anonymous Aviation Confessions','Share a lesson you learned the hard way. Help the next pilot learn from it.','Confessions'],
 account:['Pilot account','Sign in to sync across devices. Guest activity stays in this browser.'],
-review:['Moderator desk','Review submissions, remove identifying details and publish approved responses.'],
+review:['Admin Dashboard','View account activity and review community submissions.'],
 privacy:['Your data','Choose what to save and what to share.']}
 const tools=Object.keys(pages).slice(0,7)
 const schools=[
@@ -49,7 +49,7 @@ const cases=[
 ['System damage','Fragments damaged all three hydraulic systems. The crew had very limited control during the attempted landing.'],
 ['Metallurgy','A fatigue crack had grown from a manufacturing defect in the first-stage fan disk. The crack had escaped inspection.']],
 ['Independent hydraulic pump failures','The crew shut down all engines','A missed crack led to disk failure and damage across systems'],2,'The NTSB traced the missed fatigue crack to inspection and quality-control procedures that did not adequately account for human limitations. Distinguish the initiating failure from its downstream effects.','https://www.ntsb.gov/investigations/pages/dca89ma063.aspx']]
-let page,mod='',epoch=0
+let page,epoch=0
 async function save(key,value){try{await P.save(key,value);msg(P.name?'Saved to My Hangar':'Saved on this browser · Guest')}catch(err){msg('Save failed. '+err.message);throw err}}
 function favorite(key){return `<button data-save="${key}" aria-pressed="${!!P.state[key]}">${P.state[key]?'★ Saved':'☆ Save'}</button>`}
 main.addEventListener('click',async ev=>{
@@ -74,19 +74,70 @@ function home(){
  <h2>Achievements</h2><div class="line">${[[rounds.length,'First debrief'],[solved,'Investigator'],[solved===3,'All cases closed'],[rounds.some(r=>r.best===100),'Perfect round']].map(([v,t])=>`<span class="tag">${v?'★':'☆'} ${t}</span>`).join('')}</div>`
  $('goal').onsubmit=ev=>{ev.preventDefault();save('goal-next',ev.target.elements[0].value)}
 }
-function account(mode='login'){
+const emailField='<label>Email address<input name="email" required type="email" autocomplete="email" maxlength="254" autocapitalize="none"></label>'
+const newPass='<label>New password · 12 characters minimum<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>'
+function recoveryCode(r,reset=false){
+ main.innerHTML=`<article><h2>Save your recovery code</h2><p>Keep this private code in your password manager. It appears only once. ${r.recovery&&reset?'Your old code no longer works.':''}</p><code style="overflow-wrap:anywhere">${e(r.recovery)}</code><p><button id="savedCode">I saved my code</button></p></article>`
+ $('savedCode').onclick=()=>{if(reset){account();msg('Password changed. Sign in again.')}else location.hash='account/settings'}
+}
+function resetForm(code){
+ history.replaceState(null,'','#account')
+ main.innerHTML=`<article><h2>Reset password</h2><form id="reset">${newPass}<button class="primary">Save new password</button></form></article>`
+ $('reset').onsubmit=async ev=>{
+  ev.preventDefault();const f=ev.target;f.querySelector('button').disabled=true
+  try{const r=await P.api('reset',{code,password:f.elements[0].value},'');P.clear();$('sign').textContent='Sign in';msg('');recoveryCode(r,true)}
+  catch(err){msg(err.message);f.querySelector('button').disabled=false}
+ }
+}
+async function emailSettings(features){
+ const box=$('emailBox')
+ if(!features.emailLogin||!box)return
+ try{
+  const r=await P.api('emailStatus')
+  if(!box.isConnected)return
+  box.innerHTML='<h3>Sign-in email</h3>'+(r.linked?`<p style="overflow-wrap:anywhere">${e(r.email)} · ${r.verified?'Verified':'Unverified'}</p>`+(r.verified?'':features.mail?`<p>Enter the code sent to your email to enable password reset links.</p><form id="verify"><label>Verification code<input name="code" autocomplete="one-time-code" required maxlength="12"></label><button>Verify email</button></form><button id="resend">Send a new code</button>`:'<p>Keep your recovery code. Email recovery is currently unavailable.</p>'):`<p>Add an email to sign in with it. Site administrators can see this address.</p><form id="addEmail">${emailField}<label>Current password<input type="password" name="password" autocomplete="current-password" required></label><button>Add email</button></form>`)
+  box.querySelectorAll('form').forEach(f=>f.onsubmit=async ev=>{
+   ev.preventDefault();const b=f.querySelector('button');b.disabled=true
+   try{await P.api(f.id,Object.fromEntries(new FormData(f)));msg(f.id==='verify'?'Email verified.':'Email added.');emailSettings(features)}catch(err){msg(err.message);b.disabled=false}
+  })
+  if($('resend'))$('resend').onclick=async()=>{try{await P.api('sendCode');msg('Check your inbox for a new code.')}catch(err){msg(err.message)}}
+ }catch(err){msg(err.message)}
+}
+async function account(mode='login',features){
+ const n=epoch
+ if(!features){
+  main.innerHTML='<article>Loading account options…</article>'
+  try{features=await P.api('features',{},'')}catch(err){features={}}
+  if(epoch!==n)return
+ }
+
  if(P.name){
- main.innerHTML=`<article><h2>${e(P.name)}</h2><p>Sign-in lasts for this tab, up to seven days. Guest data stays separate.</p><button id="logout">Sign out</button></article><details><summary>Delete account</summary><p>Deletes your login and synced progress permanently. Anonymous submissions cannot be associated with an account.</p><form id="delete"><label>Current password<input type="password" required></label><button>Delete permanently</button></form></details>`
+ main.innerHTML=`<article><h2>${e(P.name)}</h2><p>Sign-in lasts for this tab, up to seven days. Guest data stays separate.</p><section id="emailBox"></section><button id="logout">Sign out</button></article><details><summary>Delete account</summary><p>Deletes your login and synced progress permanently. Anonymous submissions cannot be associated with an account.</p><form id="delete"><label>Current password<input type="password" required></label><button>Delete permanently</button></form></details>`
+ emailSettings(features)
  $('logout').onclick=async()=>{try{await P.api('logout')}finally{P.clear();location.hash='home'}}
  $('delete').onsubmit=async ev=>{ev.preventDefault();if(confirm('Permanently delete your account and progress?'))try{await P.api('delete',{password:ev.target.elements[0].value});P.clear();location.hash='home'}catch(err){msg(err.message)}}
  return}
- main.innerHTML=`<article><div class="actions">${Object.entries({login:'Sign in',register:'Create account',recover:'Reset password'}).map(([k,v])=>`<button data-mode="${k}" aria-pressed="${mode===k}">${v}</button>`).join('')}</div><p>Use 3–24 letters, numbers, hyphens or underscores. No email required.</p><form id="access"><label>Username<input name="name" autocomplete="username" required maxlength="24" autocapitalize="none"></label>${mode==='recover'?'<label>Private recovery code<input type="password" name="code" required></label>':''}<label>${mode==='recover'?'New password':'Password'} · 12 characters minimum<input name="password" autocomplete="${mode==='login'?'current-password':'new-password'}" type="password" minlength="12" maxlength="128" required></label><button class="primary">${mode==='login'?'Sign in':mode==='recover'?'Reset password':'Create account'}</button></form></article>`
- main.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>account(b.dataset.mode))
+ main.innerHTML=`<article><div class="actions">${Object.entries({login:'Sign in',register:'Create account',recover:'Use recovery code'}).map(([k,v])=>`<button data-mode="${k}" aria-pressed="${mode===k}">${v}</button>`).join('')}</div><p>${mode==='register'?'Choose a username of 3–24 letters, numbers, hyphens or underscores.'+(features.emailLogin?' Site administrators can see your username and email.':''):mode==='recover'?'Use your username and private recovery code.':''}</p><form id="access"><label>${mode==='login'&&features.emailLogin?'Username or email':'Username'}<input name="name" autocomplete="username" required maxlength="${mode==='login'&&features.emailLogin?254:24}" autocapitalize="none" spellcheck="false"></label>${mode==='register'&&features.emailLogin?emailField:''}${mode==='recover'?'<label>Private recovery code<input type="password" name="code" required></label>':''}<label>${mode==='recover'?'New password':'Password'} · 12 characters minimum<input name="password" autocomplete="${mode==='login'?'current-password':'new-password'}" type="password" minlength="12" maxlength="128" required></label><button class="primary">${mode==='login'?'Sign in':mode==='recover'?'Reset password':'Create account'}</button></form></article>`
+ main.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>account(b.dataset.mode,features))
+ if(mode==='login'){
+  $('access').insertAdjacentHTML('afterend','<button id="forgot">Forgot password?</button>')
+  $('forgot').onclick=()=>{
+   if(!features.mail){account('recover',features);msg('Email reset is currently unavailable. Use your private recovery code.');return}
+   main.innerHTML=`<article><h2>Forgot password?</h2><p>Enter your verified account email. Reset links expire in 15 minutes.</p><form id="requestLink">${emailField}<button class="primary">Email reset link</button></form><button id="backup">Use recovery code</button> <button id="backLogin">Back to sign in</button></article>`
+   $('backup').onclick=()=>account('recover',features)
+   $('backLogin').onclick=()=>account('login',features)
+   $('requestLink').onsubmit=async ev=>{
+    ev.preventDefault();const f=ev.target;f.querySelector('button').disabled=true
+    try{await P.api('forgot',{email:f.elements[0].value},'');f.textContent='If this email is verified for an account, check your inbox and spam folder for a reset link.'}
+    catch(err){msg(err.message);f.querySelector('button').disabled=false}
+   }
+  }
+ }
  $('access').onsubmit=async ev=>{
  ev.preventDefault();let f=ev.target;f.querySelector('button').disabled=true
  try{let r=await P.api(mode,Object.fromEntries(new FormData(f)),'');P.start(r);$('sign').textContent=r.name;msg('')
  if(!r.recovery){location.hash='home';return}
- main.innerHTML=`<article><h2>Save your recovery code</h2><p>Keep this code in your password manager. You’ll need it if you forget your password. It appears only once.</p><code>${e(r.recovery)}</code><p>${line('#home','I saved my code')}</p></article>`
+ recoveryCode(r)
  }catch(err){msg(err.message);f.querySelector('button').disabled=false}}
 }
 function directory(work){
@@ -170,24 +221,95 @@ async function community(kind){
  $('feed').innerHTML=list.map(x=>`<article><pre>${e(x.body)}</pre>${x.answer?`<small>${qa?'Instructor response':'Moderator note'}</small><pre>${e(x.answer)}</pre>`:''}</article>`).join('')||`<article><h3>${qa?'No answers published yet':'No stories published yet'}</h3><p>${qa?'While you wait, explore the mock oral questions.':'Be the first to share a lesson, or try an investigation.'}</p>${qa?line('cfi.html#orals','Mock orals'):line('#lab','Open the lab')}</article>`
  }catch(err){if(current===epoch)$('feed').textContent='Could not load posts. Please try again later.'}
 }
+let releaseAdmin=()=>{}
 function moderation(){
- main.innerHTML='<form id="review"><label>Moderator key<input type="password" autocomplete="off" required></label><button>Open review queue</button></form><section id="items"></section>'
- $('review').onsubmit=async ev=>{ev.preventDefault();mod=ev.target.elements[0].value;ev.target.reset();await refresh('review',{})}
- async function refresh(op,data){
- try{
- const list=await P.api(op,data,mod)
- if(page!=='review')return
- msg(list.length+' submissions · Only publish instructor responses you have verified.')
- $('items').innerHTML=list.map(x=>`<article><small>${x.live?'Published':'Pending'} · ${e(x.kind)} · #${x.id}</small><form data-id="${x.id}"><label>Public text<textarea required maxlength="1600">${e(x.body)}</textarea></label><label>${x.kind==='question'?'Verified instructor answer':'Optional moderator note'}<textarea maxlength="4000" ${x.kind==='question'?'required':''}>${e(x.answer)}</textarea></label><div class="line"><button class="primary">Publish</button><button type="button">Delete</button></div></form></article>`).join('')
- for(let f of $('items').querySelectorAll('form')){
- f.onsubmit=ev=>{ev.preventDefault();if(confirm('Publish this reviewed text publicly?'))refresh('publish',{id:+f.dataset.id,body:f.elements[0].value,answer:f.elements[1].value})}
- f.querySelector('[type=button]').onclick=()=>{if(confirm('Permanently delete this submission?'))refresh('remove',{id:+f.dataset.id})}
+ const current=epoch
+ let legacy=false,key='',tab='users',kind='',search='',offset=0,serial=0,timer
+ const alive=()=>epoch===current&&page==='review'
+ const date=t=>t?new Date(t).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'Not recorded'
+ function lock(){
+  clearTimeout(timer);serial++
+  if(key&&!legacy)P.api('lock',{},key).catch(()=>{})
+  key=''
+  if(alive())login()
  }
- }catch(err){msg(err.message)}
+ releaseAdmin=lock
+ function reset(){clearTimeout(timer);timer=setTimeout(()=>{lock();if(alive())msg('Dashboard locked after 15 minutes.')},900000)}
+ function login(){
+  main.innerHTML=`<article class="adminlogin"><small>Private access</small><h2>Admin sign-in</h2><p>Use your Railway moderator key. Pilot accounts do not grant access.</p><form id="review"><label>Moderator key<input type="password" autocomplete="off" spellcheck="false" required></label><button class="primary">Open dashboard</button></form><p class="muted">Locks when you leave this page or after 15 minutes without a dashboard request.</p></article>`
+  $('review').onsubmit=async ev=>{
+   ev.preventDefault()
+   const f=ev.target,attempt=++serial,secret=f.elements[0].value.trim()
+   f.reset();f.querySelector('button').disabled=true;msg('Checking access…')
+   try{
+    let r
+    try{r=await P.api('unlock',{},secret);legacy=false}
+    catch(err){
+     if(err.message!=='Please sign in again.')throw err
+     legacy=true;r={key:secret}
+    }
+    if(!alive()||attempt!==serial){P.api('lock',{},r.key).catch(()=>{});return}
+    key=r.key;tab=legacy?'pending':'users';offset=0;kind=search=''
+    main.innerHTML='<div class="line"><h2>Overview</h2><button id="reloadAdmin">Refresh</button><button id="lockAdmin">Lock dashboard</button></div><div id="numbers" class="stats"></div><div id="switcher" class="actions"></div><div id="controls"></div><section id="items"></section><div id="paging" class="line"></div>'
+    $('reloadAdmin').onclick=()=>load();$('lockAdmin').onclick=()=>{lock();msg('Dashboard locked.')}
+    controls();load()
+   }catch(err){if(alive()){msg(err.message);f.querySelector('button').disabled=false}}
+  }
  }
+ function controls(){
+  $('controls').innerHTML=tab==='users'?`<form id="lookup" class="line"><input type="search" placeholder="Search username or email" aria-label="Search username or email" maxlength="254" value="${e(search)}"><button>Search</button></form><p class="muted">Active means a sign-in, account load or saved change in the past seven days. Earlier dates may be unavailable. Times use your local time zone.</p>`:`<label>Submission type<select id="kind"><option value="">All submissions</option><option value="question">Ask a CFI</option><option value="confession">Anonymous confessions</option></select></label><p class="muted">Remove identifying details. Verify instructor responses before publishing. Submissions have no account attached.</p>`
+  if(tab==='users')$('lookup').onsubmit=ev=>{ev.preventDefault();search=ev.target.elements[0].value.trim();offset=0;load()}
+  else{$('kind').value=kind;$('kind').onchange=ev=>{kind=ev.target.value;offset=0;load()}}
+ }
+ async function load(){
+  const req=++serial
+  reset();msg('Loading…')
+  $('items').innerHTML='';$('paging').innerHTML=''
+  try{
+   if(legacy){
+    const posts=await P.api('review',{},key)
+    if(!alive()||req!==serial)return
+    msg('Account statistics are unavailable. Showing the latest moderation queue.')
+    $('controls').innerHTML=''
+    if(posts.length)submissions(posts)
+    else $('items').textContent='No submissions.'
+    return
+   }
+   const {counts,queue,rows,total}=await P.api('admin',{tab,kind,search,offset},key)
+   if(!alive()||req!==serial)return
+   if(!rows.length&&offset){offset=Math.max(0,offset-25);return load()}
+   msg('')
+   $('numbers').innerHTML=[['Registered pilots',counts.total],['Active · 7 days',counts.active],['New · 7 days',counts.joined]].map(([label,n])=>`<article><small>${label}</small><strong>${n}</strong></article>`).join('')
+   $('switcher').innerHTML=[['users','Users'],['pending','Pending · '+queue.pending],['published','Published · '+(queue.posts-queue.pending)]].map(([id,label])=>`<button data-tab="${id}" aria-pressed="${id===tab}">${label}</button>`).join('')
+   $('switcher').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.tab===tab)return;tab=b.dataset.tab;offset=0;controls();load()})
+   if(!total)$('items').innerHTML='<article>'+ (tab==='users'?(search?'No matching pilots.':'No registered pilots yet.'):'No submissions in this view.')+'</article>'
+   else if(tab==='users')$('items').innerHTML=rows.map(r=>`<article class="pilotrow"><h3>${e(r.name)}</h3><p style="grid-column:1/-1;overflow-wrap:anywhere">${e(r.email||"No email added")}</p><div><small>Joined</small>${e(date(r.joined))}</div><div><small>Last sign-in</small>${e(date(r.signed))}</div><div><small>Last activity</small>${e(date(r.seen))}</div><div><small>Training</small>${r.rounds} rounds · ${r.cases} cases</div></article>`).join('')
+   else submissions(rows)
+   if(total>25){
+    $('paging').innerHTML=`<button id="prev" ${offset?'':'disabled'}>Previous</button> ${offset+1}–${offset+rows.length} of ${total} <button id="more" ${offset+25>=total?'disabled':''}>Next</button>`
+    for(const [id,delta] of [['prev',-25],['more',25]])$(id).onclick=()=>{offset+=delta;load();$('switcher').scrollIntoView()}
+   }
+  }catch(err){if(alive()&&req===serial){lock();msg(err.message)}}
+ }
+ function submissions(rows){
+ $('items').innerHTML=rows.map(x=>`<article><small>${x.live?'Published':'Pending'} · ${x.kind==='question'?'Ask a CFI':'Anonymous confession'} · #${x.id}</small><form data-id="${x.id}"><label>Public text<textarea required maxlength="1600">${e(x.body)}</textarea></label><label>${x.kind==='question'?'Verified instructor answer':'Optional moderator note'}<textarea maxlength="4000" ${x.kind==='question'?'required':''}>${e(x.answer)}</textarea></label><div class="line"><button class="primary">${x.live?'Update post':'Publish'}</button><button type="button">Delete</button></div></form></article>`).join('')
+ for(const f of $('items').querySelectorAll('form')){
+   async function act(op){
+    if(!confirm(op==='remove'?'Permanently delete this submission?':'Publish this reviewed text publicly?'))return
+    const req=serial
+    f.querySelectorAll('button').forEach(b=>b.disabled=true)
+    try{await P.api(op,{dashboard:true,id:+f.dataset.id,body:f.elements[0].value,answer:f.elements[1].value},key);if(alive()&&req===serial)load()}
+    catch(err){if(alive()&&req===serial){msg(err.message);f.querySelectorAll('button').forEach(b=>b.disabled=false)}}
+   }
+   f.onsubmit=ev=>{ev.preventDefault();act('publish')}
+   f.querySelector('[type=button]').onclick=()=>act('remove')
+ }
+ }
+ login()
 }
+window.addEventListener('pagehide',()=>{releaseAdmin();msg('')})
 function render(){
- epoch++;mod='';msg('')
+ releaseAdmin();releaseAdmin=()=>{};epoch++;msg('')
  const [k,n]=location.hash.slice(1).split('/')
  page=Object.prototype.hasOwnProperty.call(pages,k)?k:'home'
  const [title,description]=pages[page]
@@ -196,13 +318,13 @@ function render(){
  document.querySelector('h1').textContent=title;document.title=title+' • The Holding Pattern';$('intro').textContent=description
  $('tabs').innerHTML=tools.map(t=>`<a href="#${t}" ${page===t?'aria-current="page"':''}>${pages[t][2]}</a>`).join('')
  if(page==='home')home()
- if(page==='account')account()
+ if(page==='account'){if(n==='reset')resetForm(location.hash.split('/')[2]||'');else account()}
  if(page==='schools'||page==='jobs')directory(page==='jobs')
  if(page==='lab')lab(n===undefined?NaN:Number(n))
  if(page==='board')board()
  if(page==='question'||page==='confession')community(page)
  if(page==='review')moderation()
- if(page==='privacy')main.innerHTML=`<article><h2>Accounts and notes</h2><p>Guest data stays in this browser. Signed-in goals, saved items, training results and saved kneeboard notes go to the site’s Railway database. Passwords are salted and hashed. A session token lives in this tab for up to seven days. Save your private recovery code. Account deletion removes your account and synced items.</p><h2>Submissions</h2><p>Questions and confessions are sent without your login. The submission database stores the category, text, review status, ID and response. The service briefly uses a network identifier to limit spam. Hosting providers may retain technical logs. Do not include personal information. Submissions may remain until removed by a moderator. Contact TheHoldingPattern@Outlook.com to request removal using the text or post details.</p><button id="erase">Clear guest data</button></article>`
+ if(page==='privacy')main.innerHTML=`<article><h2>Accounts and notes</h2><p>Guest data stays in this browser. Signed-in goals, saved items, training results and saved kneeboard notes go to the site’s Railway database. Site administrators can see your username, email, sign-in and activity dates, and training totals. Email addresses are used for sign-in, verification and password recovery. When enabled, Resend handles account emails. Passwords are salted and hashed. A session token lives in this tab for up to seven days. Save your private recovery code. Account deletion removes your account and synced items.</p><h2>Submissions</h2><p>Questions and confessions are sent without your login. The submission database stores the category, text, review status, ID and response. The service briefly uses a network identifier to limit spam. Hosting providers may retain technical logs. Do not include personal information. Submissions may remain until removed by a moderator. Contact TheHoldingPattern@Outlook.com to request removal using the text or post details.</p><button id="erase">Clear guest data</button></article>`
  if($('erase'))$('erase').onclick=()=>{if(confirm('Remove guest progress and notes from this browser?')){localStorage.removeItem('hp.guest');location.reload()}}
  window.scrollTo(0,0)
 }
