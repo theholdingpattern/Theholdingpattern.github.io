@@ -126,8 +126,21 @@ async function account(mode='login',features){
  }
 
  if(P.name){
- main.innerHTML=`<article><h2>${e(P.name)}</h2><p>Sign-in lasts for this tab, up to seven days. Guest data stays separate.</p><section id="emailBox"></section><button id="logout">Sign out</button></article><details><summary>Delete account</summary><p>Deletes your login and synced progress permanently. Anonymous submissions cannot be associated with an account.</p><form id="delete"><label>Current password<input type="password" required></label><button>Delete permanently</button></form></details>`
+ main.innerHTML=`<article><h2>${e(P.name)}</h2><p>Sign-in lasts for this tab, up to seven days. Guest data stays separate.</p><section id="emailBox"></section><button id="logout">Sign out</button></article><details><summary>Change username</summary>${features.rename?`<p>Choose 3–24 letters, numbers, underscores or hyphens. Usernames are lowercase. Your messages will show your new name. Previous names stay reserved for you while your account is active.</p><p>Admins can see your old and new usernames and when you changed them. This history remains after account deletion.</p><form id="rename"><label>New username<input name="username" required minlength="3" maxlength="24" pattern="[a-zA-Z0-9_\\-]{3,24}" autocapitalize="none" spellcheck="false" autocomplete="off"></label><label>Current password<input type="password" name="password" autocomplete="current-password" required maxlength="128"></label><button class="primary">Change username</button><p role="status" id="renameStatus"></p></form>`:'<p>Username changes are temporarily unavailable. Your current username still works.</p>'}</details><details><summary>Delete account</summary><p>Deletes your login and synced progress permanently. The admin username change log is retained. Anonymous submissions cannot be associated with an account.</p><form id="delete"><label>Current password<input type="password" required></label><button>Delete permanently</button></form></details>`
  emailSettings(features)
+ if($('rename'))$('rename').onsubmit=async ev=>{
+  ev.preventDefault()
+  const f=ev.target,button=f.querySelector('button'),label=$('renameStatus'),token=P.token
+  const name=f.elements.username.value.trim().toLowerCase(),password=f.elements.password.value
+  if(name===P.name){label.textContent='Choose a different username.';return}
+  button.disabled=true;label.textContent='Saving…';f.elements.password.value=''
+  try{
+   const r=await P.api('rename',{name,password},token)
+   if(P.token!==token)return
+   P.start({name:r.name,state:P.state,token})
+   if(epoch===n){render();msg('Username changed to @'+r.name+'.')}else $('sign').textContent=r.name
+  }catch(err){button.disabled=false;label.textContent=err.message}
+ }
  $('logout').onclick=async()=>{try{await P.api('logout')}finally{P.clear();location.hash='home'}}
  $('delete').onsubmit=async ev=>{ev.preventDefault();if(confirm('Permanently delete your account and progress?'))try{await P.api('delete',{password:ev.target.elements[0].value});P.clear();location.hash='home'}catch(err){msg(err.message)}}
  return}
@@ -250,7 +263,7 @@ async function community(kind){
 let releaseAdmin=()=>{}
 function moderation(){
  const current=epoch
- let legacy=false,key='',tab='users',kind='',search='',offset=0,serial=0,timer
+ let pilot=null,legacy=false,key='',tab='users',kind='',search='',offset=0,serial=0,timer
  const alive=()=>epoch===current&&page==='review'
  const date=t=>t?new Date(t).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'Not recorded'
  function lock(){
@@ -275,7 +288,7 @@ function moderation(){
      legacy=true;r={key:secret}
     }
     if(!alive()||attempt!==serial){P.api('lock',{},r.key).catch(()=>{});return}
-    key=r.key;tab=legacy?'pending':'users';offset=0;kind=search=''
+    pilot=null;key=r.key;tab=legacy?'pending':'users';offset=0;kind=search=''
     main.innerHTML='<div class="line"><h2>Overview</h2><button id="reloadAdmin">Refresh</button><button id="lockAdmin">Lock dashboard</button></div><div id="numbers" class="stats"></div><div id="switcher" class="actions"></div><div id="controls"></div><section id="items"></section><div id="paging" class="line"></div>'
     $('reloadAdmin').onclick=()=>load();$('lockAdmin').onclick=()=>{lock();msg('Dashboard locked.')}
     controls();load()
@@ -283,7 +296,13 @@ function moderation(){
   }
  }
  function controls(){
-  $('controls').innerHTML=tab==='users'?`<form id="lookup" class="line"><input type="search" placeholder="Search username or email" aria-label="Search username or email" maxlength="254" value="${e(search)}"><button>Search</button></form><p class="muted">Active means a sign-in, account load or saved change in the past seven days. Earlier dates may be unavailable. Times use your local time zone.</p>`:`<label>Submission type<select id="kind"><option value="">All submissions</option><option value="question">Ask a CFI</option><option value="confession">Anonymous confessions</option></select></label><p class="muted">Remove identifying details. Verify instructor responses before publishing. Submissions have no account attached.</p>`
+  if(tab==='history'){
+   $('controls').innerHTML=pilot?`<div class="actions"><button id="allHistory">All changes</button><span>Account #${pilot}</span></div>`:`<form id="historySearch" class="line"><input type="search" aria-label="Search username history" placeholder="Previous or current username, or email" maxlength="254" style="flex:1;min-width:180px" value="${e(search)}"><button>Search</button></form>`
+   if(pilot)$('allHistory').onclick=()=>{pilot=null;offset=0;search='';controls();load()}
+   else $('historySearch').onsubmit=ev=>{ev.preventDefault();search=ev.target.elements[0].value.trim();offset=0;load()}
+   return
+  }
+  $('controls').innerHTML=tab==='users'?`<form id="lookup" class="line"><input type="search" placeholder="Search current or former username or email" aria-label="Search current or former username or email" maxlength="254" value="${e(search)}"><button>Search</button></form><p class="muted">Active means a sign-in, account load or saved change in the past seven days. Earlier dates may be unavailable. Times use your local time zone.</p>`:`<label>Submission type<select id="kind"><option value="">All submissions</option><option value="question">Ask a CFI</option><option value="confession">Anonymous confessions</option></select></label><p class="muted">Remove identifying details. Verify instructor responses before publishing. Submissions have no account attached.</p>`
   if(tab==='users')$('lookup').onsubmit=ev=>{ev.preventDefault();search=ev.target.elements[0].value.trim();offset=0;load()}
   else{$('kind').value=kind;$('kind').onchange=ev=>{kind=ev.target.value;offset=0;load()}}
  }
@@ -301,16 +320,20 @@ function moderation(){
     else $('items').textContent='No submissions.'
     return
    }
-   const {counts,queue,rows,total}=await P.api('admin',{tab,kind,search,offset},key)
+   const {counts,queue,rows,total}=await P.api('admin',{tab,kind,search,offset,pilot},key)
    if(!alive()||req!==serial)return
    if(!rows.length&&offset){offset=Math.max(0,offset-25);return load()}
    msg('')
    $('numbers').innerHTML=[['Registered pilots',counts.total],['Active · 7 days',counts.active],['New · 7 days',counts.joined]].map(([label,n])=>`<article><small>${label}</small><strong>${n}</strong></article>`).join('')
-   $('switcher').innerHTML=[['users','Users'],['pending','Pending · '+queue.pending],['published','Published · '+(queue.posts-queue.pending)]].map(([id,label])=>`<button data-tab="${id}" aria-pressed="${id===tab}">${label}</button>`).join('')
-   $('switcher').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.tab===tab)return;tab=b.dataset.tab;offset=0;controls();load()})
-   if(!total)$('items').innerHTML='<article>'+ (tab==='users'?(search?'No matching pilots.':'No registered pilots yet.'):'No submissions in this view.')+'</article>'
-   else if(tab==='users')$('items').innerHTML=rows.map(r=>`<article class="pilotrow"><h3>${e(r.name)}</h3><p style="grid-column:1/-1;overflow-wrap:anywhere">${e(r.email||"No email added")}</p><div><small>Joined</small>${e(date(r.joined))}</div><div><small>Last sign-in</small>${e(date(r.signed))}</div><div><small>Last activity</small>${e(date(r.seen))}</div><div><small>Training</small>${r.rounds} rounds · ${r.cases} cases</div></article>`).join('')
+   $('switcher').innerHTML=[['users','Users'],['history','Username history'],['pending','Pending · '+queue.pending],['published','Published · '+(queue.posts-queue.pending)]].map(([id,label])=>`<button data-tab="${id}" aria-pressed="${id===tab}">${label}</button>`).join('')
+   $('switcher').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.tab===tab)return;tab=b.dataset.tab;pilot=null;search='';offset=0;controls();load()})
+   if(tab==='history'){
+    $('items').innerHTML='<p class="muted">'+total+' '+(total===1?'change':'changes')+' · Most recent first · Local time</p>'+rows.map(r=>`<article><small>Change #${r.id} · Account #${r.pilot}</small><h3>@${e(r.previous)} → @${e(r.replacement)}</h3><p><time datetime="${new Date(r.changed).toISOString()}">${e(new Date(r.changed).toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',timeZoneName:'short'}))}</time></p><div class="actions">${r.name?'Current username @'+e(r.name):'Deleted account'} ${pilot?'':'<button data-history="'+r.pilot+'">View full history</button>'}</div></article>`).join('')+(!total?'<article>No username changes found.</article>':'')
+   }
+   else if(!total)$('items').innerHTML='<article>'+ (tab==='users'?(search?'No matching pilots.':'No registered pilots yet.'):'No submissions in this view.')+'</article>'
+   else if(tab==='users')$('items').innerHTML=rows.map(r=>`<article class="pilotrow"><div><h3>${e(r.name)}</h3><button data-history="${r.pilot}">${r.changes} ${r.changes===1?"change":"changes"}</button></div><p style="grid-column:1/-1;overflow-wrap:anywhere">${e(r.email||"No email added")}</p><div><small>Joined</small>${e(date(r.joined))}</div><div><small>Last sign-in</small>${e(date(r.signed))}</div><div><small>Last activity</small>${e(date(r.seen))}</div><div><small>Training</small>${r.rounds} rounds · ${r.cases} cases</div></article>`).join('')
    else submissions(rows)
+   $('items').querySelectorAll('[data-history]').forEach(b=>b.onclick=()=>{tab='history';pilot=Number(b.dataset.history);search='';offset=0;controls();load();$('switcher').scrollIntoView()})
    if(total>25){
     $('paging').innerHTML=`<button id="prev" ${offset?'':'disabled'}>Previous</button> ${offset+1}–${offset+rows.length} of ${total} <button id="more" ${offset+25>=total?'disabled':''}>Next</button>`
     for(const [id,delta] of [['prev',-25],['more',25]])$(id).onclick=()=>{offset+=delta;load();$('switcher').scrollIntoView()}
@@ -351,7 +374,7 @@ function render(){
  if(page==='board')board()
  if(page==='question'||page==='confession')community(page)
  if(page==='review')moderation()
- if(page==='privacy')main.innerHTML=`<article><h2>Accounts and notes</h2><p>Guest data stays in this browser. Signed-in goals, saved items, training results and saved kneeboard notes go to the site’s Railway database. Site administrators can see your username, email, sign-in and activity dates, and training totals. Email addresses are used for sign-in, verification and password recovery. When enabled, Resend handles account emails. Passwords are salted and hashed. A session token lives in this tab for up to seven days. Save your private recovery code. Account deletion removes your account and synced items.</p><h2>Submissions</h2><p>You must sign in to read and submit posts. The site checks your session but does not attach your username or email to a question or confession. Private messages include the sender and recipient usernames and are stored on the server. Deleting an account removes its messages for both participants. The submission database stores the category, text, review status, ID and response. The service briefly uses a network identifier to limit spam. Hosting providers may retain technical logs. Do not include personal information. Submissions may remain until removed by a moderator. Contact TheHoldingPattern@Outlook.com to request removal using the text or post details.</p><button id="erase">Clear guest data</button></article>`
+ if(page==='privacy')main.innerHTML=`<article><h2>Accounts and notes</h2><p>Guest data stays in this browser. Signed-in goals, saved items, training results and saved kneeboard notes go to the site’s Railway database. Site administrators can see your username, email, sign-in and activity dates, and training totals. Email addresses are used for sign-in, verification and password recovery. When enabled, Resend handles account emails. Passwords are salted and hashed. A session token lives in this tab for up to seven days. Save your private recovery code. Account deletion removes your account and synced items. Administrators retain the username change log with your account ID, old and new usernames and timestamps, even after deletion.</p><h2>Submissions</h2><p>You must sign in to read and submit posts. The site checks your session but does not attach your username or email to a question or confession. Private messages include the sender and recipient usernames and are stored on the server. Deleting an account removes its messages for both participants. The submission database stores the category, text, review status, ID and response. The service briefly uses a network identifier to limit spam. Hosting providers may retain technical logs. Do not include personal information. Submissions may remain until removed by a moderator. Contact TheHoldingPattern@Outlook.com to request removal using the text or post details.</p><button id="erase">Clear guest data</button></article>`
  if($('erase'))$('erase').onclick=()=>{if(confirm('Remove guest progress and notes from this browser?')){localStorage.removeItem('hp.guest');location.reload()}}
  window.scrollTo(0,0)
 }
