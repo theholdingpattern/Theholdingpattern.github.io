@@ -48,16 +48,35 @@ function show(n){
  link.setAttribute('aria-label','Private inbox'+(n?', '+n+' unread':''))
  position()
 }
-let request=0
+let request=0,restricted=false
+function networkNotice(blocked){
+ restricted=blocked
+ const existing=document.getElementById('hp-network')
+ if(!blocked||(location.pathname.endsWith('/my-hangar.html')&&location.hash==='#review')){
+  existing?.remove();return
+ }
+ if(existing)return
+ const notice=document.createElement('dialog')
+ notice.id='hp-network'
+ notice.style.cssText='background:#15151a;color:#fff;border:1px solid #ff666d;border-radius:18px;padding:26px;max-width:min(90vw,440px);font:16px/1.5 system-ui;margin:auto'
+ notice.innerHTML='<h2>Network access restricted</h2><p>This network has been blocked. If you use shared Wi-Fi and think this is a mistake, contact The Holding Pattern.</p><a style="color:#ff989d" href="mailto:TheHoldingPattern@outlook.com">Request a review</a>'
+ notice.oncancel=ev=>ev.preventDefault()
+ document.body.append(notice)
+ if(notice.showModal)notice.showModal()
+ else notice.setAttribute('open','')
+}
+addEventListener('hashchange',()=>networkNotice(restricted))
+
 async function update(){
  const version=++request,token=sessionStorage.getItem('hp.session')
- if(!token)return clear()
+ if(!token)clear()
  if(document.hidden)return
  try{
-  const r=await fetch('https://pilot-community-production.up.railway.app/badge',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}',credentials:'omit',referrerPolicy:'no-referrer'})
+  const r=await fetch('https://pilot-community-production.up.railway.app/'+(token?'badge':'access'),{method:'POST',headers:{...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:'{}',credentials:'omit',referrerPolicy:'no-referrer'})
   const data=await r.json()
   if(request!==version||token!==sessionStorage.getItem('hp.session'))return
-  if(r.ok)show(data.unread)
+  networkNotice(data.blocked===true)
+  if(r.ok&&token)show(data.unread)
   else clear()
  }catch{}
 }
@@ -68,5 +87,5 @@ addEventListener('pageshow',update)
 addEventListener('hp-account',update)
 addEventListener('hp-unread',ev=>{if(sessionStorage.getItem('hp.session')){request++;show(ev.detail)}})
 document.addEventListener('visibilitychange',update)
-setInterval(update,45000)
+setInterval(()=>{if(restricted||sessionStorage.getItem('hp.session'))update()},45000)
 })()

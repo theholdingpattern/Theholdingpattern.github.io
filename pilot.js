@@ -264,7 +264,7 @@ let releaseAdmin=()=>{}
 function moderation(){
  const current=epoch
  const drafts=new Map()
- let filter='',sort='',pilot=null,legacy=false,key='',tab='users',kind='',search='',offset=0,serial=0,timer
+ let owner=false,filter='',sort='',pilot=null,legacy=false,key='',tab='users',kind='',search='',offset=0,serial=0,timer
  const alive=()=>epoch===current&&page==='review'
  const date=t=>t?new Date(t).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'Not recorded'
  function lock(){
@@ -276,21 +276,20 @@ function moderation(){
  releaseAdmin=lock
  function reset(){clearTimeout(timer);timer=setTimeout(()=>{lock();if(alive())msg('Dashboard locked after 15 minutes.')},900000)}
  function login(){
-  main.innerHTML=`<article class="adminlogin"><small>Private access</small><h2>Admin sign-in</h2><p>Use your Railway moderator key. Pilot accounts do not grant access.</p><form id="review"><label>Moderator key<input type="password" autocomplete="off" spellcheck="false" required></label><button class="primary">Open dashboard</button></form><p class="muted">Locks when you leave this page or after 15 minutes without a dashboard request.</p></article>`
-  $('review').onsubmit=async ev=>{
-   ev.preventDefault()
-   const f=ev.target,attempt=++serial,secret=f.elements[0].value.trim()
+  main.innerHTML=`<article class="adminlogin"><small>Private access</small><h2>Admin sign-in</h2><p>Owners can use the private moderator key. Appointed admins can open the dashboard with their signed-in My Hangar account.</p>${P.name?'<button id="staffOpen">Continue as @'+e(P.name)+'</button>':'<a href="#account">Sign in to My Hangar →</a>'}<p></p><form id="review"><label>Moderator key<input type="password" autocomplete="off" spellcheck="false" required></label><button class="primary">Open dashboard</button></form><p class="muted">Locks when you leave this page or after 15 minutes without a dashboard request.</p></article>`
+  if($('staffOpen'))$('staffOpen').onclick=()=>openDashboard(true)
+  $('review').onsubmit=ev=>{ev.preventDefault();openDashboard(false)}
+  async function openDashboard(staff){
+   const f=$('review'),attempt=++serial,secret=f.elements[0].value.trim()
    f.reset();f.querySelector('button').disabled=true;msg('Checking access…')
    try{
-    let r
-    try{r=await P.api('unlock',{},secret);legacy=!r.expanded;if(legacy)r.key=secret}
-    catch(err){
-     if(err.message!=='Please sign in again.')throw err
-     legacy=true;r={key:secret}
-    }
+    const r=staff?await P.api('staffUnlock'):await P.api('unlock',{},secret)
+    owner=r.owner===true
+    legacy=false
     if(!alive()||attempt!==serial){P.api('lock',{},r.key).catch(()=>{});return}
     pilot=null;key=r.key;tab='overview';offset=0;kind=sort=filter=search=''
     main.innerHTML='<div class="line"><h2>Community</h2><button id="reloadAdmin">Refresh</button><button id="lockAdmin">Lock dashboard</button></div><div id="numbers" class="stats"></div><div id="switcher" class="actions"></div><div id="controls"></div><section id="items"></section><div id="paging" class="line"></div>'
+    $('reloadAdmin').parentElement.querySelector('h2').textContent=owner?'Owner dashboard':'Admin dashboard'
     $('reloadAdmin').onclick=()=>load();$('lockAdmin').onclick=()=>{lock();msg('Dashboard locked.')}
     controls();load()
    }catch(err){if(alive()){msg(err.message);f.querySelector('button').disabled=false}}
@@ -323,7 +322,7 @@ function moderation(){
    select('Post type',{'':'All submissions',question:'Ask a CFI',confession:'Anonymous confessions'},v=>kind=v)
    select('Post order',{'':'Newest first',old:'Oldest first'},v=>sort=v)
   }else if(tab==='users'){
-   select('Member filter',{'':'All pilots',active:'Active this week',new:'Joined this week',inactive:'Inactive or unknown',verified:'Verified email',unverified:'Unverified or missing email',restricted:'Restricted'},v=>filter=v)
+   select('Member filter',{'':'All pilots',active:'Active this week',new:'Joined this week',inactive:'Inactive or unknown',verified:'Verified email',unverified:'Unverified or missing email',restricted:'Restricted',admins:'Admins',banned:'Banned accounts'},v=>filter=v)
    select('Member order',{'':'Recent activity',joined:'Newest accounts',name:'Username A–Z'},v=>sort=v)
   }
  }
@@ -334,11 +333,11 @@ function moderation(){
   const matches=posts.filter(p=>!!p.live===(tab==='published')&&(!kind||p.kind===kind)&&(!q||String(p.id)===q.replace(/^#/,'')||[p.body,p.answer].some(s=>String(s||'').toLowerCase().includes(q)))).sort((a,b)=>sort==='old'?a.id-b.id:b.id-a.id)
   return {queue,counts:{},stats:{},rows:matches.slice(offset,offset+25),total:matches.length}
  }
- async function manage(data,prompt){
+ async function manage(data,prompt,endpoint='manage'){
   if(!confirm(prompt))return
   const id=serial
   try{
-   await P.api('manage',data,key)
+   await P.api(endpoint,data,key)
    if(!alive()||id!==serial)return
    if(data.action==='announce')drafts.delete('notice')
    await load()
@@ -367,8 +366,36 @@ function moderation(){
   f.oninput=()=>drafts.set('notice',f.elements[0].value)
   f.onsubmit=ev=>{ev.preventDefault();const body=f.elements[0].value.trim();if(body)manage({action:'announce',body,recipients:counts.total},'Send to all '+counts.total+' pilots? This cannot be recalled.\n\n'+body)}
  }
+ function ownerTools(r){
+  if(!owner)return ''
+  const button=(action,label,danger=false)=>`<button type="button" data-owner="${action}" data-pilot="${r.pilot}" class="${danger?'danger':''}">${label}</button>`
+  return `<details class="owner-tools"><summary>Owner controls</summary>
+   <form class="line" data-rename="${r.pilot}"><label>New username<input name="next" placeholder="3–24 characters" minlength="3" maxlength="24" autocapitalize="none" required></label><button>Rename pilot</button></form>
+   <div class="actions">${r.banned?'':r.staff?button('revoke','Revoke admin'):button('grant','Grant admin')}${r.banned?button('unban','Unban account'):button('ban','Ban account',true)}</div>
+   <p>${r.observed?'Last IP recorded '+e(date(r.observed))+' · '+r.shared+' account(s) last seen here. Blocking a shared IP can affect other pilots.':'No IP recorded yet. Available after a sign-in or account refresh.'}</p>
+   ${r.observed?button('blockIP','Ban last IP'):''}
+   <details><summary>Delete account permanently</summary><p>Deletes the login, saved progress and messages on both sides. Anonymous submissions and audit history remain. This cannot be undone.</p>
+   <form data-delete="${r.pilot}"><label>Type ${e(r.name)} to confirm<input name="confirmName" autocomplete="off" autocapitalize="none" required></label><button class="danger">Delete account</button></form></details></details>`
+ }
+ function bindOwner(rows){
+  if(!owner)return
+  const pick=id=>rows.find(x=>x.pilot===Number(id))
+  $('items').querySelectorAll('[data-owner]').forEach(b=>b.onclick=()=>{
+   const r=pick(b.dataset.pilot),action=b.dataset.owner
+   const warnings={grant:'Allow dashboard access using this account, including pilot emails, activity, moderation and posting controls? Only grant this to someone you trust. Current sessions will end.',revoke:'Remove dashboard privileges and sign out this user?',ban:'Ban this account, revoke any admin role and end all sessions?',unban:'Allow sign-in again? Admin access will stay off.',blockIP:'Block this last IP for everyone on it, including other people using the same Wi-Fi? The block stays in place until removed under IP bans.'}
+   manage({action,name:r.name,pilot:r.pilot,observed:r.observed},'@'+r.name+' · '+warnings[action],'owner')
+  })
+  $('items').querySelectorAll('[data-rename],[data-delete]').forEach(f=>f.onsubmit=ev=>{
+   ev.preventDefault()
+   const rename=!!f.dataset.rename,r=pick(f.dataset.rename||f.dataset.delete),value=f.elements[0].value.trim()
+   if(!rename&&value!==r.name){msg('Type the exact username to delete the account.');return}
+   manage({action:rename?'renameUser':'deleteUser',pilot:r.pilot,name:r.name,...(rename?{next:value}:{confirm:value})},rename?'Rename @'+r.name+' to @'+value.toLowerCase()+' and record this change?':'Permanently delete @'+r.name+' and all their saved data and private messages?','owner')
+  })
+ }
+
  function members(rows){
-  $('items').innerHTML=rows.map(r=>`<article><small>Account #${r.pilot} · ${r.verified?'Email verified':'Email unverified'}${r.posting?' · Posting paused':''}${r.messaging?' · Messaging paused':''}</small><h3>@${e(r.name)}</h3><p>${e(r.email||'No email added')}</p><div class="pilotrow"><div><small>Joined</small>${e(date(r.joined))}</div><div><small>Last sign-in</small>${e(date(r.signed))}</div><div><small>Last active</small>${e(date(r.seen))}</div><div><small>Training</small>${r.rounds} rounds · ${r.cases} cases</div><button data-history="${r.pilot}">${r.changes} ${r.changes===1?"change":"changes"}</button></div><details><summary>Manage access</summary><div class="actions">${['posting','messaging','signout'].map(a=>`<button data-action="${a}" data-pilot="${r.pilot}">${a==='signout'?'Sign out all sessions':(r[a]?'Restore ':'Pause ')+a}</button>`).join('')}</div></details></article>`).join('')
+  $('items').innerHTML=rows.map(r=>`<article><small>Account #${r.pilot}${r.staff?' · Admin':''}${r.banned?' · Banned':''} · ${r.verified?'Email verified':'Email unverified'}${r.posting?' · Posting paused':''}${r.messaging?' · Messaging paused':''}</small><h3>@${e(r.name)}</h3><p>${e(r.email||'No email added')}</p><div class="pilotrow"><div><small>Joined</small>${e(date(r.joined))}</div><div><small>Last sign-in</small>${e(date(r.signed))}</div><div><small>Last active</small>${e(date(r.seen))}</div><div><small>Training</small>${r.rounds} rounds · ${r.cases} cases</div><button data-history="${r.pilot}">${r.changes} ${r.changes===1?"change":"changes"}</button></div><details><summary>Manage access</summary><div class="actions">${['posting','messaging','signout'].map(a=>`<button data-action="${a}" data-pilot="${r.pilot}">${a==='signout'?'Sign out all sessions':(r[a]?'Restore ':'Pause ')+a}</button>`).join('')}</div></details>${ownerTools(r)}</article>`).join('')
+  bindOwner(rows)
   $('items').querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{
    const r=rows.find(x=>x.pilot===Number(b.dataset.pilot)),action=b.dataset.action
    manage({action,pilot:r.pilot,name:r.name,pause:!r[action]},b.textContent+' for @'+r.name+'?')
@@ -385,11 +412,16 @@ function moderation(){
    msg(legacy?'Moderation mode · Counts and search cover up to 200 submissions. Account tools require the server update.':'')
    $('numbers').innerHTML=metrics(legacy?[['In queue',queue.pending],['Published',queue.posts-queue.pending],['Total loaded',queue.posts]]:[['Registered pilots',counts.total],['Active · 7 days',counts.active],['New · 7 days',counts.joined]])
    const tabs=[['overview','Overview'],['pending','Pending · '+queue.pending],['published','Published · '+(queue.posts-queue.pending)]]
-   if(!legacy)tabs.push(['users','Users'],['history','Username history'],['announcements','Announcements'],['audit','Admin log'])
+   if(!legacy)tabs.push(['users','Users'],['history','Username history'],['audit','Admin log'])
+   if(owner)tabs.push(['announcements','Announcements'],['networks','IP bans'])
    $('switcher').innerHTML=tabs.map(([id,label])=>`<button data-tab="${id}" aria-pressed="${id===tab}">${label}</button>`).join('')
    $('switcher').querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.tab))
    if(tab==='overview')overview(counts,queue,stats)
    else if(tab==='announcements')announcements(counts,rows)
+   else if(tab==='networks'){
+    $('items').innerHTML=rows.map(r=>`<article><small>IP ban #${r.id} · ${e(date(r.created))}</small><h3>Account #${r.source}</h3><p>The IP address is stored as a private fingerprint.</p><button data-unblock="${r.id}">Unblock IP</button></article>`).join('')||'<article>No active IP bans.</article>'
+    $('items').querySelectorAll('[data-unblock]').forEach(b=>b.onclick=()=>manage({action:'unblockIP',id:Number(b.dataset.unblock)},'Remove IP ban #'+b.dataset.unblock+'? Account bans will remain in place.','owner'))
+   }
    else if(tab==='audit')$('items').innerHTML=rows.map(r=>`<article><small>#${r.id} · ${e(date(r.created))}</small><h3>${e(r.action)}</h3>${e(r.target)}</article>`).join('')||'<article>No recorded actions yet.</article>'
    else if(tab==='history'){
     $('items').innerHTML='<p class="muted">'+total+' '+(total===1?'change':'changes')+' · Most recent first · Local time</p>'+rows.map(r=>`<article><small>Change #${r.id} · Account #${r.pilot}</small><h3>@${e(r.previous)} → @${e(r.replacement)}</h3><p><time datetime="${new Date(r.changed).toISOString()}">${e(new Date(r.changed).toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',timeZoneName:'short'}))}</time></p><div class="actions">${r.name?'Current username @'+e(r.name):'Deleted account'} ${pilot?'':'<button data-history="'+r.pilot+'">View full history</button>'}</div></article>`).join('')+(!total?'<article>No username changes found.</article>':'')
@@ -449,7 +481,7 @@ function render(){
  if(page==='board')board()
  if(page==='question'||page==='confession')community(page)
  if(page==='review')moderation()
- if(page==='privacy')main.innerHTML=`<article><h2>Accounts and notes</h2><p>Guest data stays in this browser. Signed-in goals, saved items, training results and saved kneeboard notes go to the site’s Railway database. Site administrators can see your username, email, sign-in and activity dates, and training totals. Email addresses are used for sign-in, verification and password recovery. When enabled, Resend handles account emails. Passwords are salted and hashed. A session token lives in this tab for up to seven days. Save your private recovery code. Account deletion removes your account and synced items. Administrators retain the username change log with your account ID, old and new usernames and timestamps, even after deletion.</p><h2>Submissions</h2><p>You must sign in to read and submit posts. The site checks your session but does not attach your username or email to a question or confession. Private messages include the sender and recipient usernames and are stored on the server. Deleting an account removes its messages for both participants. The submission database stores the category, text, review status, ID and response. The service briefly uses a network identifier to limit spam. Hosting providers may retain technical logs. Do not include personal information. Submissions may remain until removed by a moderator. Contact TheHoldingPattern@Outlook.com to request removal using the text or post details.</p><button id="erase">Clear guest data</button></article>`
+ if(page==='privacy')main.innerHTML=`<article><h2>Accounts and notes</h2><p>Guest data stays in this browser. Signed-in goals, saved items, training results and saved kneeboard notes go to the site’s Railway database. Site administrators can see your username, email, sign-in and activity dates, and training totals. Email addresses are used for sign-in, verification and password recovery. When enabled, Resend handles account emails. Passwords are salted and hashed. A session token lives in this tab for up to seven days. Save your private recovery code. Account deletion removes your account and synced items. Administrators retain the username change log with your account ID, old and new usernames and timestamps, even after deletion.</p><h2>Submissions</h2><p>You must sign in to read and submit posts. The site checks your session but does not attach your username or email to a question or confession. Private messages include the sender and recipient usernames and are stored on the server. Deleting an account removes its messages for both participants. The submission database stores the category, text, review status, ID and response. The service uses a network identifier to limit spam and keeps a keyed fingerprint of the last IP used for sign-in or account activity to enforce network bans. Active IP bans remain until lifted. Hosting providers may retain technical logs. Do not include personal information. Submissions may remain until removed by a moderator. Contact TheHoldingPattern@Outlook.com to request removal using the text or post details.</p><button id="erase">Clear guest data</button></article>`
  if($('erase'))$('erase').onclick=()=>{if(confirm('Remove guest progress and notes from this browser?')){localStorage.removeItem('hp.guest');location.reload()}}
  window.scrollTo(0,0)
 }
