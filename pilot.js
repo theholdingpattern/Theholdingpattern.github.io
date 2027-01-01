@@ -64,9 +64,7 @@ function home(){
  const tracked=entries.filter(([k])=>k.startsWith('job-live-'));const saved=tracked.map(([,v])=>'<p>'+e(v.title)+' · '+e(v.status)+' '+line('#jobs','Manage')+'</p>').join('')+entries.filter(([k,v])=>v&&k.startsWith('fav-')).map(([k])=>{
  let [,type,id]=k.split('-'),item=(type==='jobs'?jobs:schools)[id]
  return item?`<div class="line">${line(item[type==='jobs'?3:5],item[0]+' · '+item[2])}${favorite(k)}</div>`:''}).join('')
- const stats=[['Rounds',rounds.reduce((a,v)=>a+Number(v.count),0)],['Cases closed',solved+'/3'],['Saved items',tracked.length+entries.filter(([k])=>k.startsWith('fav-')).length]]
- main.innerHTML=`<div class="stats">${stats.map(([label,n])=>`<article><small>${label}</small><strong>${n}</strong></article>`).join('')}</div>
- <div class="line"><h2>${P.name?'Welcome, '+e(P.name):'Guest pilot'}</h2>${line('#account',P.name?'Account settings':'Create an account or sign in')}</div>
+ main.innerHTML=`<div class="line"><h2>${P.name?'Welcome, '+e(P.name):'Guest pilot'}</h2>${line('#account',P.name?'Account settings':'Create an account or sign in')}</div>
  <p>${P.name?'Progress syncs with your pilot account.':'Guest progress stays in this browser. Sign in before training to sync across devices.'}</p>
  <form class="line" id="goal"><input style="flex:1;min-width:160px" maxlength="140" aria-label="Next training goal" placeholder="Next goal, e.g. practice radio calls" value="${e(d['goal-next'])}"><button>Save goal</button></form>
  <div class="grid">${tools.slice(1).map((k,i)=>`<article><small>0${i+1} / ${pages[k][2]}</small><h3>${pages[k][0]}</h3><p>${pages[k][1]}</p><div class="actions">${line('#'+k,'Open')}</div></article>`).join('')}</div>
