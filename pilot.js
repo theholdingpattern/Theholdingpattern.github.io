@@ -263,11 +263,12 @@ async function community(kind){
 let releaseAdmin=()=>{}
 function moderation(){
  const current=epoch
- let pilot=null,legacy=false,key='',tab='users',kind='',search='',offset=0,serial=0,timer
+ const drafts=new Map()
+ let filter='',sort='',pilot=null,legacy=false,key='',tab='users',kind='',search='',offset=0,serial=0,timer
  const alive=()=>epoch===current&&page==='review'
  const date=t=>t?new Date(t).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'Not recorded'
  function lock(){
-  clearTimeout(timer);serial++
+  clearTimeout(timer);serial++;drafts.clear()
   if(key&&!legacy)P.api('lock',{},key).catch(()=>{})
   key=''
   if(alive())login()
@@ -282,58 +283,121 @@ function moderation(){
    f.reset();f.querySelector('button').disabled=true;msg('Checking access…')
    try{
     let r
-    try{r=await P.api('unlock',{},secret);legacy=false}
+    try{r=await P.api('unlock',{},secret);legacy=!r.expanded;if(legacy)r.key=secret}
     catch(err){
      if(err.message!=='Please sign in again.')throw err
      legacy=true;r={key:secret}
     }
     if(!alive()||attempt!==serial){P.api('lock',{},r.key).catch(()=>{});return}
-    pilot=null;key=r.key;tab=legacy?'pending':'users';offset=0;kind=search=''
-    main.innerHTML='<div class="line"><h2>Overview</h2><button id="reloadAdmin">Refresh</button><button id="lockAdmin">Lock dashboard</button></div><div id="numbers" class="stats"></div><div id="switcher" class="actions"></div><div id="controls"></div><section id="items"></section><div id="paging" class="line"></div>'
+    pilot=null;key=r.key;tab='overview';offset=0;kind=sort=filter=search=''
+    main.innerHTML='<div class="line"><h2>Community</h2><button id="reloadAdmin">Refresh</button><button id="lockAdmin">Lock dashboard</button></div><div id="numbers" class="stats"></div><div id="switcher" class="actions"></div><div id="controls"></div><section id="items"></section><div id="paging" class="line"></div>'
     $('reloadAdmin').onclick=()=>load();$('lockAdmin').onclick=()=>{lock();msg('Dashboard locked.')}
     controls();load()
    }catch(err){if(alive()){msg(err.message);f.querySelector('button').disabled=false}}
   }
  }
+ const metrics=entries=>entries.map(([label,n])=>`<article><small>${e(label)}</small><strong>${e(n)}</strong></article>`).join('')
+ function go(to,id=null){
+  tab=to;pilot=id;search=filter=kind=sort='';offset=0;controls();load()
+ }
  function controls(){
-  if(tab==='history'){
-   $('controls').innerHTML=pilot?`<div class="actions"><button id="allHistory">All changes</button><span>Account #${pilot}</span></div>`:`<form id="historySearch" class="line"><input type="search" aria-label="Search username history" placeholder="Previous or current username, or email" maxlength="254" style="flex:1;min-width:180px" value="${e(search)}"><button>Search</button></form>`
-   if(pilot)$('allHistory').onclick=()=>{pilot=null;offset=0;search='';controls();load()}
-   else $('historySearch').onsubmit=ev=>{ev.preventDefault();search=ev.target.elements[0].value.trim();offset=0;load()}
+  const c=$('controls')
+  c.innerHTML=''
+  if(tab==='history'&&pilot){
+   c.innerHTML=`<div class="actions"><button>All changes</button> Account #${pilot}</div>`
+   c.firstChild.firstChild.onclick=()=>go('history')
    return
   }
-  $('controls').innerHTML=tab==='users'?`<form id="lookup" class="line"><input type="search" placeholder="Search current or former username or email" aria-label="Search current or former username or email" maxlength="254" value="${e(search)}"><button>Search</button></form><p class="muted">Active means a sign-in, account load or saved change in the past seven days. Earlier dates may be unavailable. Times use your local time zone.</p>`:`<label>Submission type<select id="kind"><option value="">All submissions</option><option value="question">Ask a CFI</option><option value="confession">Anonymous confessions</option></select></label><p class="muted">Remove identifying details. Verify instructor responses before publishing. Submissions have no account attached.</p>`
-  if(tab==='users')$('lookup').onsubmit=ev=>{ev.preventDefault();search=ev.target.elements[0].value.trim();offset=0;load()}
-  else{$('kind').value=kind;$('kind').onchange=ev=>{kind=ev.target.value;offset=0;load()}}
+  const posts=['pending','published'].includes(tab)
+  if(!posts&&!['history','users'].includes(tab))return
+  const placeholder=posts?'Find text or post ID':'Current or previous username, or email'
+  c.innerHTML=`<form class="line" id="lookup"><input type="search" aria-label="${placeholder}" placeholder="${placeholder}" maxlength="254" value="${e(search)}"><button>Search</button><button type="button" id="clearSearch">Clear</button></form><div class="line" id="filters"></div>`
+  $('lookup').onsubmit=ev=>{ev.preventDefault();search=ev.target.elements[0].value.trim();offset=0;load()}
+  $('clearSearch').onclick=()=>go(tab)
+  function select(label,choices,apply){
+   const s=document.createElement('select');s.setAttribute('aria-label',label)
+   for(const [value,text] of Object.entries(choices))s.add(new Option(text,value))
+   s.onchange=()=>{apply(s.value);offset=0;load()};$('filters').append(s)
+  }
+  if(posts){
+   select('Post type',{'':'All submissions',question:'Ask a CFI',confession:'Anonymous confessions'},v=>kind=v)
+   select('Post order',{'':'Newest first',old:'Oldest first'},v=>sort=v)
+  }else if(tab==='users'){
+   select('Member filter',{'':'All pilots',active:'Active this week',new:'Joined this week',inactive:'Inactive or unknown',verified:'Verified email',unverified:'Unverified or missing email',restricted:'Restricted'},v=>filter=v)
+   select('Member order',{'':'Recent activity',joined:'Newest accounts',name:'Username A–Z'},v=>sort=v)
+  }
+ }
+ function legacyData(posts){
+  const pending=posts.filter(p=>!p.live)
+  const queue={pending:pending.length,questions:pending.filter(p=>p.kind==='question').length,posts:posts.length}
+  const q=search.toLowerCase()
+  const matches=posts.filter(p=>!!p.live===(tab==='published')&&(!kind||p.kind===kind)&&(!q||String(p.id)===q.replace(/^#/,'')||[p.body,p.answer].some(s=>String(s||'').toLowerCase().includes(q)))).sort((a,b)=>sort==='old'?a.id-b.id:b.id-a.id)
+  return {queue,counts:{},stats:{},rows:matches.slice(offset,offset+25),total:matches.length}
+ }
+ async function manage(data,prompt){
+  if(!confirm(prompt))return
+  const id=serial
+  try{
+   await P.api('manage',data,key)
+   if(!alive()||id!==serial)return
+   if(data.action==='announce')drafts.delete('notice')
+   await load()
+  }catch(err){if(alive()&&id===serial)msg(err.message)}
+ }
+ function overview(counts,q,stats){
+  const entries=[['Pending questions',q.questions],['Pending confessions',q.pending-q.questions],['Published',q.posts-q.pending]]
+  if(!legacy)entries.push(['Verified emails',stats.verified],['Active sessions',stats.sessions],['Restricted pilots',stats.restricted],['Username changes',stats.renames],['Database size',stats.storage+' KB'],['Email sender',stats.mail?'Configured':'Off'])
+  $('items').innerHTML=`<div class="two"><article><small>Review queue</small><h3>${q.pending?q.pending+' awaiting review':'Queue clear'}</h3><p>${q.questions} instructor questions · ${q.pending-q.questions} confessions</p><div class="actions"><button class="primary" id="reviewNow">Review pending</button><button id="livePosts">Published posts</button></div></article><article><small>Activity report</small><h3>Dashboard summary</h3><p>Download counts only. No names, addresses or post text.</p><div><button id="report">Download CSV</button></div></article></div><div class="stats">${metrics(entries)}</div>`
+  if(!legacy){
+   entries.unshift(['Registered pilots',counts.total],['Active last 7 days',counts.active],['New last 7 days',counts.joined])
+   const days=Array.from({length:14},(_,i)=>new Date(Date.now()-(13-i)*86400000).toISOString().slice(0,10))
+   const values=days.map(day=>stats.daily.find(d=>d.day===day)?.n||0)
+   $('items').insertAdjacentHTML('beforeend',`<article><small>New accounts · 14 days · UTC</small><div class="activitybars">${days.map((day,i)=>`<div title="${day} · ${values[i]}"><strong>${values[i]}</strong><i style="height:${2+82*values[i]/Math.max(1,...values)}px"></i>${day.slice(-2)}</div>`).join('')}</div></article>`)
+   days.forEach((d,i)=>entries.push(['New accounts '+d,values[i]]))
+  }
+  $('reviewNow').onclick=()=>go('pending');$('livePosts').onclick=()=>go('published')
+  $('report').onclick=()=>{
+   const blob=new Blob([['Metric,Value',...entries.map(x=>x.join(','))].join('\r\n')],{type:'text/csv'})
+   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Hangar-'+(legacy?'queue-sample-':'summary-')+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  }
+ }
+ function announcements(counts,rows){
+  $('items').innerHTML=`<article><h3>Send an inbox announcement</h3><p>Delivered to all ${counts.total} registered pilots. Sent announcements cannot be recalled.</p><form id="broadcast"><label>Message<textarea maxlength="800" required>${e(drafts.get('notice')||'')}</textarea></label><button class="primary">Review and send</button></form></article><h3>Sent announcements</h3>`+rows.map(x=>`<article><small>#${x.id} · ${e(date(x.created))} · ${x.recipients} pilots</small><pre>${e(x.body)}</pre></article>`).join('')
+  const f=$('broadcast')
+  f.oninput=()=>drafts.set('notice',f.elements[0].value)
+  f.onsubmit=ev=>{ev.preventDefault();const body=f.elements[0].value.trim();if(body)manage({action:'announce',body,recipients:counts.total},'Send to all '+counts.total+' pilots? This cannot be recalled.\n\n'+body)}
+ }
+ function members(rows){
+  $('items').innerHTML=rows.map(r=>`<article><small>Account #${r.pilot} · ${r.verified?'Email verified':'Email unverified'}${r.posting?' · Posting paused':''}${r.messaging?' · Messaging paused':''}</small><h3>@${e(r.name)}</h3><p>${e(r.email||'No email added')}</p><div class="pilotrow"><div><small>Joined</small>${e(date(r.joined))}</div><div><small>Last sign-in</small>${e(date(r.signed))}</div><div><small>Last active</small>${e(date(r.seen))}</div><div><small>Training</small>${r.rounds} rounds · ${r.cases} cases</div><button data-history="${r.pilot}">${r.changes} ${r.changes===1?"change":"changes"}</button></div><details><summary>Manage access</summary><div class="actions">${['posting','messaging','signout'].map(a=>`<button data-action="${a}" data-pilot="${r.pilot}">${a==='signout'?'Sign out all sessions':(r[a]?'Restore ':'Pause ')+a}</button>`).join('')}</div></details></article>`).join('')
+  $('items').querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{
+   const r=rows.find(x=>x.pilot===Number(b.dataset.pilot)),action=b.dataset.action
+   manage({action,pilot:r.pilot,name:r.name,pause:!r[action]},b.textContent+' for @'+r.name+'?')
+  })
  }
  async function load(){
   const req=++serial
-  reset();msg('Loading…')
-  $('items').innerHTML='';$('paging').innerHTML=''
+  reset();msg('Loading…');$('items').innerHTML='';$('paging').innerHTML=''
   try{
-   if(legacy){
-    const posts=await P.api('review',{},key)
-    if(!alive()||req!==serial)return
-    msg('Account statistics are unavailable. Showing the latest moderation queue.')
-    $('controls').innerHTML=''
-    if(posts.length)submissions(posts)
-    else $('items').textContent='No submissions.'
-    return
-   }
-   const {counts,queue,rows,total}=await P.api('admin',{tab,kind,search,offset,pilot},key)
+   const data=legacy?legacyData(await P.api('review',{},key)):await P.api('admin',{tab,kind,search,offset,pilot,filter,sort,extended:true},key)
    if(!alive()||req!==serial)return
+   const {counts,queue,rows,total,stats}=data
    if(!rows.length&&offset){offset=Math.max(0,offset-25);return load()}
-   msg('')
-   $('numbers').innerHTML=[['Registered pilots',counts.total],['Active · 7 days',counts.active],['New · 7 days',counts.joined]].map(([label,n])=>`<article><small>${label}</small><strong>${n}</strong></article>`).join('')
-   $('switcher').innerHTML=[['users','Users'],['history','Username history'],['pending','Pending · '+queue.pending],['published','Published · '+(queue.posts-queue.pending)]].map(([id,label])=>`<button data-tab="${id}" aria-pressed="${id===tab}">${label}</button>`).join('')
-   $('switcher').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.tab===tab)return;tab=b.dataset.tab;pilot=null;search='';offset=0;controls();load()})
-   if(tab==='history'){
+   msg(legacy?'Moderation mode · Counts and search cover up to 200 submissions. Account tools require the server update.':'')
+   $('numbers').innerHTML=metrics(legacy?[['In queue',queue.pending],['Published',queue.posts-queue.pending],['Total loaded',queue.posts]]:[['Registered pilots',counts.total],['Active · 7 days',counts.active],['New · 7 days',counts.joined]])
+   const tabs=[['overview','Overview'],['pending','Pending · '+queue.pending],['published','Published · '+(queue.posts-queue.pending)]]
+   if(!legacy)tabs.push(['users','Users'],['history','Username history'],['announcements','Announcements'],['audit','Admin log'])
+   $('switcher').innerHTML=tabs.map(([id,label])=>`<button data-tab="${id}" aria-pressed="${id===tab}">${label}</button>`).join('')
+   $('switcher').querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.tab))
+   if(tab==='overview')overview(counts,queue,stats)
+   else if(tab==='announcements')announcements(counts,rows)
+   else if(tab==='audit')$('items').innerHTML=rows.map(r=>`<article><small>#${r.id} · ${e(date(r.created))}</small><h3>${e(r.action)}</h3>${e(r.target)}</article>`).join('')||'<article>No recorded actions yet.</article>'
+   else if(tab==='history'){
     $('items').innerHTML='<p class="muted">'+total+' '+(total===1?'change':'changes')+' · Most recent first · Local time</p>'+rows.map(r=>`<article><small>Change #${r.id} · Account #${r.pilot}</small><h3>@${e(r.previous)} → @${e(r.replacement)}</h3><p><time datetime="${new Date(r.changed).toISOString()}">${e(new Date(r.changed).toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',timeZoneName:'short'}))}</time></p><div class="actions">${r.name?'Current username @'+e(r.name):'Deleted account'} ${pilot?'':'<button data-history="'+r.pilot+'">View full history</button>'}</div></article>`).join('')+(!total?'<article>No username changes found.</article>':'')
    }
    else if(!total)$('items').innerHTML='<article>'+ (tab==='users'?(search?'No matching pilots.':'No registered pilots yet.'):'No submissions in this view.')+'</article>'
-   else if(tab==='users')$('items').innerHTML=rows.map(r=>`<article class="pilotrow"><div><h3>${e(r.name)}</h3><button data-history="${r.pilot}">${r.changes} ${r.changes===1?"change":"changes"}</button></div><p style="grid-column:1/-1;overflow-wrap:anywhere">${e(r.email||"No email added")}</p><div><small>Joined</small>${e(date(r.joined))}</div><div><small>Last sign-in</small>${e(date(r.signed))}</div><div><small>Last activity</small>${e(date(r.seen))}</div><div><small>Training</small>${r.rounds} rounds · ${r.cases} cases</div></article>`).join('')
+   else if(tab==='users')members(rows)
    else submissions(rows)
-   $('items').querySelectorAll('[data-history]').forEach(b=>b.onclick=()=>{tab='history';pilot=Number(b.dataset.history);search='';offset=0;controls();load();$('switcher').scrollIntoView()})
+   $('items').querySelectorAll('[data-history]').forEach(b=>b.onclick=()=>{go('history',Number(b.dataset.history));$('switcher').scrollIntoView()})
    if(total>25){
     $('paging').innerHTML=`<button id="prev" ${offset?'':'disabled'}>Previous</button> ${offset+1}–${offset+rows.length} of ${total} <button id="more" ${offset+25>=total?'disabled':''}>Next</button>`
     for(const [id,delta] of [['prev',-25],['more',25]])$(id).onclick=()=>{offset+=delta;load();$('switcher').scrollIntoView()}
@@ -341,18 +405,29 @@ function moderation(){
   }catch(err){if(alive()&&req===serial){lock();msg(err.message)}}
  }
  function submissions(rows){
- $('items').innerHTML=rows.map(x=>`<article><small>${x.live?'Published':'Pending'} · ${x.kind==='question'?'Ask a CFI':'Anonymous confession'} · #${x.id}</small><form data-id="${x.id}"><label>Public text<textarea required maxlength="1600">${e(x.body)}</textarea></label><label>${x.kind==='question'?'Verified instructor answer':'Optional moderator note'}<textarea maxlength="4000" ${x.kind==='question'?'required':''}>${e(x.answer)}</textarea></label><div class="line"><button class="primary">${x.live?'Update post':'Publish'}</button><button type="button">Delete</button></div></form></article>`).join('')
- for(const f of $('items').querySelectorAll('form')){
+  $('items').innerHTML='<p class="muted">Remove identifying details and check instructor answers before publishing. Unsaved drafts last until you lock or leave this page.</p>'+rows.map(x=>`<article><small>${x.kind==='question'?'Ask a CFI':'Anonymous confession'} · #${x.id}</small><form data-id="${x.id}"><label>Post text<textarea required maxlength="1600"></textarea></label><label>${x.kind==='question'?'Verified instructor answer':'Optional moderator note'}<textarea maxlength="4000" ${x.kind==='question'?'required':''}></textarea></label><p class="reviewhint"></p><details><summary>Preview post</summary><pre></pre></details><div class="actions"><button class="primary">${x.live?'Update':'Publish'}</button><button type="button" data-reset>Undo edits</button>${x.live&&!legacy?'<button type="button" data-return>Return to pending</button>':''}<button class="danger" type="button" data-remove>Delete</button></div></form></article>`).join('')
+  for(const f of $('items').querySelectorAll('form')){
+   const id=Number(f.dataset.id),x=rows.find(x=>x.id===id),[body,answer]=f.querySelectorAll('textarea')
+   function preview(){
+    const text=[body.value,answer.value].filter(Boolean).join('\n\n')
+    f.querySelector('pre').textContent=text
+    f.querySelector('.reviewhint').textContent=(drafts.has(id)?'Unsaved draft · ':'')+body.value.length+'/1600 · '+answer.value.length+'/4000'+(/@|https?:|\bN\d{1,5}[a-z]{0,2}\b|\d[\d ().-]{8,}\d/i.test(text)?' · Check for personal details, links or tail numbers.':'')
+   }
+   function fill(){const d=drafts.get(id)||x;body.value=d.body;answer.value=d.answer||'';preview()}
+   fill()
+   f.oninput=()=>{drafts.set(id,{body:body.value,answer:answer.value});preview()}
+   f.querySelector('[data-reset]').onclick=()=>{drafts.delete(id);fill()}
+   if(f.querySelector('[data-return]'))f.querySelector('[data-return]').onclick=()=>manage({action:'unpublish',id},'Hide post #'+id+' and return it to review?')
    async function act(op){
-    if(!confirm(op==='remove'?'Permanently delete this submission?':'Publish this reviewed text publicly?'))return
+    if(!confirm(op==='remove'?'Permanently delete submission #'+id+'?':'Publish this text to the community?\n\n'+f.querySelector('pre').textContent))return
     const req=serial
     f.querySelectorAll('button').forEach(b=>b.disabled=true)
-    try{await P.api(op,{dashboard:true,id:+f.dataset.id,body:f.elements[0].value,answer:f.elements[1].value},key);if(alive()&&req===serial)load()}
+    try{await P.api(op,{dashboard:true,id,body:body.value,answer:answer.value},key);drafts.delete(id);if(alive()&&req===serial)load()}
     catch(err){if(alive()&&req===serial){msg(err.message);f.querySelectorAll('button').forEach(b=>b.disabled=false)}}
    }
    f.onsubmit=ev=>{ev.preventDefault();act('publish')}
-   f.querySelector('[type=button]').onclick=()=>act('remove')
- }
+   f.querySelector('[data-remove]').onclick=()=>act('remove')
+  }
  }
  login()
 }

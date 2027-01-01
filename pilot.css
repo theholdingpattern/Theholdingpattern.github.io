@@ -59,3 +59,15 @@ nav a{grid-column:span 2}nav a:nth-child(n+4){grid-column:span 3}
   text-underline-offset: 4px;
 }
 #access + #forgot:focus-visible { outline: 2px solid #ff8189; outline-offset: 3px; }
+#switcher{padding:6px;border:1px solid #38383f;background:#111115;border-radius:14px;gap:5px}
+#switcher button{border-color:transparent;background:transparent;color:#d6d4db;flex:auto}
+#switcher button[aria-pressed=true]{background:#a61926;color:white}
+#switcher button:hover{border-color:#ff7480}
+#filters{margin-top:12px}#filters select{flex:1;min-width:150px;margin:0}
+#items .actions{margin-top:12px}#items .danger{color:#ff9ca4;margin-left:auto}
+#items .reviewhint{color:#ffd69c;font-size:14px}
+#items pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.activitybars{display:flex;align-items:end;gap:4px;margin-top:16px;overflow:auto;font-size:12px;color:#ddd}
+.activitybars div{flex:1;min-width:14px;text-align:center}
+.activitybars i{display:block;background:linear-gradient(#ff7179,#ac1423);border-radius:4px;margin:6px auto;width:85%}
+@media(max-width:600px){#lookup input{flex-basis:100%}#items .danger{margin-left:0}#items .pilotrow{gap:12px}#numbers strong{font-size:22px}}
