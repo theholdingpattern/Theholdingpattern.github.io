@@ -126,21 +126,8 @@ async function account(mode='login',features){
  }
 
  if(P.name){
- main.innerHTML=`<article><h2>${e(P.name)}</h2><p>Sign-in lasts for this tab, up to seven days. Guest data stays separate.</p><section id="emailBox"></section><button id="logout">Sign out</button></article><details><summary>Change username</summary>${features.rename?`<p>Choose 3–24 letters, numbers, underscores or hyphens. Usernames are lowercase. Your messages will show your new name.</p><p>Admins can see your old and new usernames and when you changed them. This history remains after account deletion.</p><form id="rename"><label>New username<input name="username" required minlength="3" maxlength="24" pattern="[a-zA-Z0-9_\\-]{3,24}" autocapitalize="none" spellcheck="false" autocomplete="off"></label><label>Current password<input type="password" name="password" autocomplete="current-password" required maxlength="128"></label><button class="primary">Change username</button><p role="status" id="renameStatus"></p></form>`:'<p>Username changes are temporarily unavailable. Your current username still works.</p>'}</details><details><summary>Delete account</summary><p>Deletes your login and synced progress permanently. The admin username change log is retained. Anonymous submissions cannot be associated with an account.</p><form id="delete"><label>Current password<input type="password" required></label><button>Delete permanently</button></form></details>`
+ main.innerHTML=`<article><h2>${e(P.name)}</h2><p>Sign-in lasts for this tab, up to seven days. Guest data stays separate.</p><section id="emailBox"></section><button id="logout">Sign out</button></article><details><summary>Delete account</summary><p>Deletes your login and synced progress permanently. The admin username change log is retained. Anonymous submissions cannot be associated with an account.</p><form id="delete"><label>Current password<input type="password" required></label><button>Delete permanently</button></form></details>`
  emailSettings(features)
- if($('rename'))$('rename').onsubmit=async ev=>{
-  ev.preventDefault()
-  const f=ev.target,button=f.querySelector('button'),label=$('renameStatus'),token=P.token
-  const name=f.elements.username.value.trim().toLowerCase(),password=f.elements.password.value
-  if(name===P.name){label.textContent='Choose a different username.';return}
-  button.disabled=true;label.textContent='Saving…';f.elements.password.value=''
-  try{
-   const r=await P.api('rename',{name,password},token)
-   if(P.token!==token)return
-   P.start({name:r.name,state:P.state,token})
-   if(epoch===n){render();msg('Username changed to @'+r.name+'.')}else $('sign').textContent=r.name
-  }catch(err){button.disabled=false;label.textContent=err.message}
- }
  $('logout').onclick=async()=>{try{await P.api('logout')}finally{P.clear();location.hash='home'}}
  $('delete').onsubmit=async ev=>{ev.preventDefault();if(confirm('Permanently delete your account and progress?'))try{await P.api('delete',{password:ev.target.elements[0].value});P.clear();location.hash='home'}catch(err){msg(err.message)}}
  return}
@@ -367,10 +354,11 @@ function moderation(){
   f.onsubmit=ev=>{ev.preventDefault();const body=f.elements[0].value.trim();if(body)manage({action:'announce',body,recipients:counts.total},'Send to all '+counts.total+' pilots? This cannot be recalled.\n\n'+body)}
  }
  function ownerTools(r){
-  if(!owner)return ''
+  const rename=`<details><summary>Change username</summary><form class="line" data-rename="${r.pilot}"><label>New username<input name="next" placeholder="3–24 characters" minlength="3" maxlength="24" autocapitalize="none" required></label><button>Rename pilot</button></form></details>`
+  if(!owner)return rename
   const button=(action,label,danger=false)=>`<button type="button" data-owner="${action}" data-pilot="${r.pilot}" class="${danger?'danger':''}">${label}</button>`
-  return `<details class="owner-tools"><summary>Owner controls</summary>
-   <form class="line" data-rename="${r.pilot}"><label>New username<input name="next" placeholder="3–24 characters" minlength="3" maxlength="24" autocapitalize="none" required></label><button>Rename pilot</button></form>
+  return `${rename}<details class="owner-tools"><summary>Owner controls</summary>
+
    <div class="actions">${r.banned?'':r.staff?button('revoke','Revoke admin'):button('grant','Grant admin')}${r.banned?button('unban','Unban account'):button('ban','Ban account',true)}</div>
    <p>${r.observed?'Last IP recorded '+e(date(r.observed))+' · '+r.shared+' account(s) last seen here. Blocking a shared IP can affect other pilots.':'No IP recorded yet. Available after a sign-in or account refresh.'}</p>
    ${r.observed?button('blockIP','Ban last IP'):''}
@@ -378,11 +366,10 @@ function moderation(){
    <form data-delete="${r.pilot}"><label>Type ${e(r.name)} to confirm<input name="confirmName" autocomplete="off" autocapitalize="none" required></label><button class="danger">Delete account</button></form></details></details>`
  }
  function bindOwner(rows){
-  if(!owner)return
   const pick=id=>rows.find(x=>x.pilot===Number(id))
   $('items').querySelectorAll('[data-owner]').forEach(b=>b.onclick=()=>{
    const r=pick(b.dataset.pilot),action=b.dataset.owner
-   const warnings={grant:'Allow dashboard access using this account, including pilot emails, activity, moderation and posting controls? Only grant this to someone you trust. Current sessions will end.',revoke:'Remove dashboard privileges and sign out this user?',ban:'Ban this account, revoke any admin role and end all sessions?',unban:'Allow sign-in again? Admin access will stay off.',blockIP:'Block this last IP for everyone on it, including other people using the same Wi-Fi? The block stays in place until removed under IP bans.'}
+   const warnings={grant:'Allow dashboard access using this account, including username changes, pilot emails, activity, moderation and posting controls? Only grant this to someone you trust. Current sessions will end.',revoke:'Remove dashboard privileges and sign out this user?',ban:'Ban this account, revoke any admin role and end all sessions?',unban:'Allow sign-in again? Admin access will stay off.',blockIP:'Block this last IP for everyone on it, including other people using the same Wi-Fi? The block stays in place until removed under IP bans.'}
    manage({action,name:r.name,pilot:r.pilot,observed:r.observed},'@'+r.name+' · '+warnings[action],'owner')
   })
   $('items').querySelectorAll('[data-rename],[data-delete]').forEach(f=>f.onsubmit=ev=>{
