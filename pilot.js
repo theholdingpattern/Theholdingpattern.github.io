@@ -74,6 +74,11 @@ function home(){
  <h2>Achievements</h2><div class="line">${[[rounds.length,'First debrief'],[solved,'Investigator'],[solved===3,'All cases closed'],[rounds.some(r=>r.best===100),'Perfect round']].map(([v,t])=>`<span class="tag">${v?'★':'☆'} ${t}</span>`).join('')}</div>`
  $('goal').onsubmit=ev=>{ev.preventDefault();save('goal-next',ev.target.elements[0].value)}
 }
+function validEmail(value){
+ const email=value.trim().toLowerCase(),[local,domain,...rest]=email.split('@')
+ if(email.length>254||!domain||!domain.includes('.')||rest.length||local.length>64||!/^[a-z0-9.!#$%&'*+/=?^_{}|~-]+$/.test(local)||/(^\.|\.\.|\.$)/.test(local)||!domain.split('.').every(x=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(x)))throw Error('Enter a valid email address.')
+ return email
+}
 const emailField='<label>Email address<input name="email" required type="email" autocomplete="email" maxlength="254" autocapitalize="none"></label>'
 const newPass='<label>New password · 12 characters minimum<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>'
 function recoveryCode(r,reset=false){
@@ -91,7 +96,16 @@ function resetForm(code){
 }
 async function emailSettings(features){
  const box=$('emailBox')
- if(!features.emailLogin||!box)return
+ if(!box)return
+ if(!features.emailLogin){
+  const saved=P.state['draft-signup-email']
+  box.innerHTML='<h3>Account email</h3>'+(saved?'<p style="overflow-wrap:anywhere">'+e(saved)+'</p><p>Use your username to sign in.</p>':'<form id="saveContact">'+emailField+'<button>Save email</button></form>')
+  if($('saveContact'))$('saveContact').onsubmit=async ev=>{
+   ev.preventDefault()
+   try{await P.save('draft-signup-email',validEmail(ev.target.elements.email.value));emailSettings(features);msg('Email saved.')}catch(err){msg(err.message)}
+  }
+  return
+ }
  try{
   const r=await P.api('emailStatus')
   if(!box.isConnected)return
@@ -117,7 +131,7 @@ async function account(mode='login',features){
  $('logout').onclick=async()=>{try{await P.api('logout')}finally{P.clear();location.hash='home'}}
  $('delete').onsubmit=async ev=>{ev.preventDefault();if(confirm('Permanently delete your account and progress?'))try{await P.api('delete',{password:ev.target.elements[0].value});P.clear();location.hash='home'}catch(err){msg(err.message)}}
  return}
- main.innerHTML=`<article><div class="actions">${Object.entries({login:'Sign in',register:'Create account',recover:'Use recovery code'}).map(([k,v])=>`<button data-mode="${k}" aria-pressed="${mode===k}">${v}</button>`).join('')}</div><p>${mode==='register'?'Choose a username of 3–24 letters, numbers, hyphens or underscores.'+(features.emailLogin?' Site administrators can see your username and email.':''):mode==='recover'?'Use your username and private recovery code.':''}</p><form id="access"><label>${mode==='login'&&features.emailLogin?'Username or email':'Username'}<input name="name" autocomplete="username" required maxlength="${mode==='login'&&features.emailLogin?254:24}" autocapitalize="none" spellcheck="false"></label>${mode==='register'&&features.emailLogin?emailField:''}${mode==='recover'?'<label>Private recovery code<input type="password" name="code" required></label>':''}<label>${mode==='recover'?'New password':'Password'} · 12 characters minimum<input name="password" autocomplete="${mode==='login'?'current-password':'new-password'}" type="password" minlength="12" maxlength="128" required></label><button class="primary">${mode==='login'?'Sign in':mode==='recover'?'Reset password':'Create account'}</button></form></article>`
+ main.innerHTML=`<article><div class="actions">${Object.entries({login:'Sign in',register:'Create account',recover:'Use recovery code'}).map(([k,v])=>`<button data-mode="${k}" aria-pressed="${mode===k}">${v}</button>`).join('')}</div><p>${mode==='register'?'Choose a username of 3–24 letters, numbers, hyphens or underscores.'+' Site administrators can see your username and email.'+(features.emailLogin?'':' Use your username to sign in until email sign-in is available.'):mode==='recover'?'Use your username and private recovery code.':''}</p><form id="access"><label>${mode==='login'&&features.emailLogin?'Username or email':'Username'}<input name="name" autocomplete="username" required maxlength="${mode==='login'&&features.emailLogin?254:24}" autocapitalize="none" spellcheck="false"></label>${mode==='register'?emailField:''}${mode==='recover'?'<label>Private recovery code<input type="password" name="code" required></label>':''}<label>${mode==='recover'?'New password':'Password'} · 12 characters minimum<input name="password" autocomplete="${mode==='login'?'current-password':'new-password'}" type="password" minlength="12" maxlength="128" required></label><button class="primary">${mode==='login'?'Sign in':mode==='recover'?'Reset password':'Create account'}</button></form></article>`
  main.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>account(b.dataset.mode,features))
  if(mode==='login'){
   $('access').insertAdjacentHTML('afterend','<button id="forgot">Forgot password?</button>')
@@ -135,7 +149,18 @@ async function account(mode='login',features){
  }
  $('access').onsubmit=async ev=>{
  ev.preventDefault();let f=ev.target;f.querySelector('button').disabled=true
- try{let r=await P.api(mode,Object.fromEntries(new FormData(f)),'');P.start(r);$('sign').textContent=r.name;msg('')
+ try{
+ const data=Object.fromEntries(new FormData(f))
+ if(mode==='register')data.email=validEmail(data.email)
+ const r=await P.api(mode,data,'')
+ P.start(r);$('sign').textContent=r.name;msg('')
+ if(mode==='register'&&!r.emailLinked&&!features.emailLogin){
+  try{await P.save('draft-signup-email',data.email)}
+  catch(err){
+   delete P.state['draft-signup-email']
+   msg('Your account was created, but the email could not be saved. Save your recovery code, then add your email in Account settings.')
+  }
+ }
  if(!r.recovery){location.hash='home';return}
  recoveryCode(r)
  }catch(err){msg(err.message);f.querySelector('button').disabled=false}}
