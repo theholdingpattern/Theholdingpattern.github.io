@@ -21,3 +21,15 @@ label{display:block;font-size:15px;font-weight:600;margin-bottom:13px}input,text
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}nav a{flex-basis:22%}}
 @media(max-width:620px){header .line{min-height:65px;gap:10px}header img{width:76px}header a{font-size:14px}#sign{padding:7px 9px}.grid,.two{grid-template-columns:1fr}.stats{gap:6px}.stats article{padding:12px 8px}.stats small{letter-spacing:0;font-size:11px}.stats strong{font-size:26px}nav a{flex-basis:28%;font-size:14px;padding:10px 4px}#hero{padding:24px 0 6px}article,.panel,details,.sheet{padding:15px}.sheet .two{grid-template-columns:1fr 1fr}.line{gap:8px}.sheet label{font-size:13px}body:before{background-position:62% 25%}}
 @media print{body,body:before{background:white;color:black}.wrap{width:100%}header,footer,nav,#status,#hero,.noprint,.sheet input,.sheet textarea{display:none!important}.sheet{padding:0}.sheet .two{grid-template-columns:1fr 1fr}.printlabel{display:block;white-space:pre-wrap;min-height:32px;border:1px solid #888;padding:5px;font-weight:400;overflow-wrap:anywhere}label,canvas{break-inside:avoid}.sheet canvas{max-height:150px}.two{gap:6px;margin:6px 0}}
+body{isolation:isolate;font-family:system-ui,-apple-system,Arial,sans-serif}
+#hero p{max-width:min(540px,78%)}
+header .line{display:grid;grid-template-columns:1fr auto auto auto;column-gap:16px}
+#sign{max-width:140px}
+@media(max-width:620px){
+header .line{column-gap:10px}#sign{max-width:75px}
+#hero p{max-width:100%;font-size:15px}#hero{padding-top:20px}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+nav a{grid-column:span 2}nav a:nth-child(n+4){grid-column:span 3}
+#goal,.actions{gap:8px}
+}
+@media(max-width:370px){header img{width:64px}header a{font-size:13px}header .line{column-gap:6px}#sign{max-width:59px;padding:6px}nav a{font-size:13px}}

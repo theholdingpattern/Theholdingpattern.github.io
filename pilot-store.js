@@ -3,7 +3,7 @@ const base='https://pilot-community-production.up.railway.app/'
 let token=sessionStorage.getItem('hp.session')||'',name='',state={},pending=Promise.resolve()
 const guest=()=>JSON.parse(localStorage.getItem('hp.guest')||'{}')
 async function api(op,data={},auth=token){
- const res=await fetch(base+op,{method:'POST',headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+auth}:{})},body:JSON.stringify(data),credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})
+ const res=await fetch(base+op,{method:'POST',headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+auth}:{})},body:JSON.stringify(data),credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout?.(15000)})
  const r=await res.json()
  if(!res.ok)throw Error(r.error||'Try again later.')
  return r

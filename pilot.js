@@ -144,14 +144,14 @@ function board(){
  let c=main.querySelector('canvas'),ctx=c.getContext('2d'),active=false,dirty=false
  function paint(){ctx.clearRect(0,0,1200,400);ctx.lineWidth=4;ctx.lineCap='round';ctx.strokeStyle='#173c64';for(let path of strokes){ctx.beginPath();for(let [x,y] of path)ctx.lineTo(x,y);ctx.stroke()}}
  function mark(){dirty=true;msg('Unsaved changes · Select Save board to keep these notes')}
- function move(ev){if(!active)return;let r=c.getBoundingClientRect();let p=[Math.round((ev.clientX-r.left)*1200/r.width),Math.round((ev.clientY-r.top)*400/r.height)];if(strokes.flat().length>=8500){active=false;msg('Scratchpad full. Undo a stroke or print this board.');return}strokes.at(-1).push(p);paint();mark()}
+ function move(ev){if(!active)return;let r=c.getBoundingClientRect();let p=[Math.round((ev.clientX-r.left)*1200/r.width),Math.round((ev.clientY-r.top)*400/r.height)];if(strokes.flat().length>=8500){active=false;msg('Scratchpad full. Undo a stroke or print this board.');return}strokes[strokes.length-1].push(p);paint();mark()}
  c.onpointerdown=ev=>{c.setPointerCapture(ev.pointerId);strokes.push([]);active=true;move(ev)}
  c.onpointermove=move;c.onlostpointercapture=()=>active=false
  $('undo').onclick=()=>{strokes.pop();paint();mark()};paint()
  let fields=[...main.querySelectorAll('textarea')]
  fields.forEach(t=>{t.oninput=mark})
  $('layout').value=type;$('layout').onchange=ev=>{if(dirty&&!confirm('Discard unsaved changes?')){ev.target.value=type;return}localStorage.setItem('hp.layout',ev.target.value);board()}
- $('keep').onclick=async()=>{await save(key,{...fields.map(t=>t.value),ink:structuredClone(strokes)});dirty=false}
+ $('keep').onclick=async()=>{await save(key,{...fields.map(t=>t.value),ink:JSON.parse(JSON.stringify(strokes))});dirty=false}
  $('clear').onclick=async()=>{if(confirm('Clear this template including saved notes?')){await save(key,null);board()}}
  $('print').onclick=()=>{main.querySelectorAll('.printlabel').forEach(n=>n.remove());fields.forEach(t=>{let out=document.createElement('span');out.className='printlabel';out.textContent=t.value;t.after(out)});window.print()}
 }
@@ -189,7 +189,7 @@ function moderation(){
 function render(){
  epoch++;mod='';msg('')
  const [k,n]=location.hash.slice(1).split('/')
- page=Object.hasOwn(pages,k)?k:'home'
+ page=Object.prototype.hasOwnProperty.call(pages,k)?k:'home'
  const [title,description]=pages[page]
  $('tag').textContent=tools.includes(page)?'The Holding Pattern / 0'+(tools.indexOf(page)+1):'The Holding Pattern'
  $('sign').textContent=P.name||'Sign in'
