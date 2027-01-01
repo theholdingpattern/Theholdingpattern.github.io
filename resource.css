@@ -1,7 +1,7 @@
 @font-face{font-family:Barlow;src:url(barlow-700-normal.woff);font-weight:700;font-display:swap}
 *{box-sizing:border-box}
 body{margin:0;color:#fff;background:#0b0a0c;font:16px/1.5 system-ui,sans-serif;color-scheme:dark}
-body:before{content:'';position:absolute;inset:0 0 auto;height:400px;background:linear-gradient(0deg,#0b0a0c,transparent 90%),linear-gradient(90deg,#09080a 0%,#09080a70),url(lounge.png) center 40%/cover;z-index:-1}
+body:before{content:'';position:absolute;inset:0 0 auto;height:400px;background:linear-gradient(0deg,#0b0a0c,transparent 90%),linear-gradient(90deg,#09080a 0%,#09080a70),url(lounge-com.webp) center 40%/cover;z-index:-1}
 main{width:min(1060px,92%);margin:auto;padding-bottom:48px}
 nav,header,.row,.bar,.filters,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 header,.row{justify-content:space-between}

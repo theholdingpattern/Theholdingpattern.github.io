@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<head><link rel="icon" href="/favicon.svg?v=com"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Build & Fly • The Holding Pattern</title>
 <style>
 @font-face{font-family:Barlow;src:url(barlow-700-normal.woff);font-weight:700;font-display:swap}
 *{box-sizing:border-box}body{margin:0;background:#0b0c10;color:#fafafa;font:15px/1.4 system-ui,sans-serif;color-scheme:dark}button,select,a{font:700 15px Barlow,Arial,sans-serif;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}a{text-decoration:none}button,select{border:1px solid #ffffff30;border-radius:10px;background:#1a1e25;padding:9px 13px;min-height:44px}button:hover,button:focus-visible,a:hover{border-color:#ff6b68}button:active{background:#4b2226}button[aria-pressed=true]{border-color:#ff474f;background:#431b22;color:#fff}button:focus-visible,a:focus-visible{outline:2px solid #9ae0ff}
 [hidden]{display:none!important}h1,h2,p{margin:0}h1,h2{font:700 28px/1.05 Barlow,Arial}small,.tag{font:700 12px/1.2 Barlow,Arial;letter-spacing:1.5px;text-transform:uppercase;color:#ff797a}
-main{max-width:1450px;margin:auto;padding:0 2.7vw 18px}header,.row,.hud,.measures,#views,#parts{display:flex;align-items:center;gap:8px;justify-content:space-between}header{height:70px}header a{display:flex;align-items:center;gap:10px;font-size:17px}header img{width:66px;height:46px;object-fit:cover}header span{color:#868b95}
+main{max-width:1450px;margin:auto;padding:0 2.7vw 18px}header,.row,.hud,.measures,#views,#parts{display:flex;align-items:center;gap:8px;justify-content:space-between}header{height:70px}header a{display:flex;align-items:center;gap:10px;font-size:17px}header img{width:66px;height:46px;object-fit:contain}header span{color:#868b95}
 #shop{display:grid;grid-template-columns:minmax(0,1fr) clamp(328px,30vw,415px);gap:16px}
 #stage,aside{position:relative;min-width:0;background:#12151b;border:1px solid #333840;border-radius:20px;overflow:hidden}
 #stage{min-height:620px;isolation:isolate}#screen{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;z-index:-1}
@@ -68,7 +68,7 @@ aside{padding:18px;display:flex;flex-direction:column;gap:14px}#parts{display:gr
 @media(orientation:landscape) and (max-height:550px){#utility{top:calc(var(--t) + 57px)}#radar{top:calc(var(--t) + 94px);width:clamp(70px,26vh,135px)}.coach{max-width:52%}}
 @media(max-height:400px){#radar{right:calc(var(--r) + 114px);width:78px}}
 </style></head>
-<body><main><header><a href="index.html"><img src="hangar-logo.svg" alt="">The Holding Pattern <span> / Hangar 01</span></a><a href="flight-deck.html">‹ Flight Deck</a></header>
+<body><main><header><a href="index.html"><img src="hangar-logo.svg?v=com" alt="">The Holding Pattern <span> / Hangar 01</span></a><a href="flight-deck.html">‹ Flight Deck</a></header>
 <div id="shop"><section id="stage" aria-label="Airplane viewer"><canvas id="screen"></canvas>
 <div id="overlay"><div class="row"><div><small id="serial">THP • 01</small><h1 id="name">Build Your Own Airplane</h1></div><button id="zoom">Full view</button></div>
 <div><div id="views"><button id="hood">Open engine</button><button id="side">Side</button><button id="top">Top</button><button id="listen">Test engine</button><button id="spin">Rotate</button></div><p id="drag">Drag to orbit • Pinch or scroll to zoom</p></div></div>

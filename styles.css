@@ -44,7 +44,7 @@ body {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: linear-gradient(180deg,rgba(0,0,0,.22),#030303 4.25rem),url(lounge.png) center top/100% auto no-repeat;
+  background: linear-gradient(180deg,rgba(0,0,0,.22),#030303 4.25rem),url(lounge-com.webp) center top/100% auto no-repeat;
 }
 .site:before,.site:after {
   content: "";
@@ -56,7 +56,7 @@ body {
   z-index: -1;
 }
 .site:before {
-  background: url(lounge.png) center top/100% 126.75% no-repeat;
+  background: url(lounge-com.webp) center top/100% 126.75% no-repeat;
   top: 1.5625rem;
   height: 24.3125rem;
   background-size: 100% 129.6%;
@@ -272,7 +272,7 @@ h1 text+text {
 .photo {
   height: 3.78125rem;
   border-radius: 0.25rem 0.25rem 0 0;
-  background-image: url(lounge.png);
+  background-image: url(lounge-com.webp);
   background-size: 403% auto;
   background-position: 0 96.5%;
   background-repeat: no-repeat;
@@ -562,7 +562,7 @@ header nav,.actions .pill,.join,form button {
     background:
       linear-gradient(to bottom, #05050530, transparent 52%, #050505 100%),
       linear-gradient(90deg, #000b, transparent 73%),
-      url(lounge.png) center top / 100% 127.5% no-repeat;
+      url(lounge-com.webp) center top / 100% 127.5% no-repeat;
     z-index: -1;
   }
   .eyebrow {
