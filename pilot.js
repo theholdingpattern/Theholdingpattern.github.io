@@ -3,7 +3,7 @@ const P=window.PilotStore,$=id=>document.getElementById(id),main=document.queryS
 const escapeText=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const e=escapeText, msg=t=>$('status').textContent=t, line=(url,text)=>`<a href="${e(url)}">${e(text)} →</a>`
 const pages={
-home:['My Hangar','Pick up where you left off. Track your training, practice a case or plan your next flight.','Dashboard'],
+home:['My Hangar','Connect with fellow aviators, share your progress and manage your pilot profile.','Dashboard'],
 profile:['Pilot Profile','Showcase your aviation experience, goals and interests.','Pilot Profile'],
 crew:['Crew Board','Find aviation friends, study partners, mentors and online flight simulator companions.','Crew Board'],
 feed:['Hangar Feed','Share aviation photos, training updates and accomplishments with the community.','Hangar Feed'],
@@ -17,7 +17,10 @@ confession:['Anonymous Aviation Confessions','Share a lesson you learned the har
 account:['Pilot account','Sign in to sync across devices. Guest activity stays in this browser.'],
 review:['Admin Dashboard','View account activity and review community submissions.'],
 privacy:['Your data','Choose what to save and what to share.']}
-const tools=Object.keys(pages).slice(0,11)
+const area=document.body.dataset.area||'hangar'
+const moved={schools:'aviation-tools.html',board:'aviation-tools.html',jobs:'aviation-tools.html',lab:'investigations.html'}
+const tools=area==='resources'?['schools','board','jobs']:area==='investigations'?['lab']:['home','profile','crew','feed','twin','question','confession']
+const defaultPage=area==='resources'?'schools':area==='investigations'?'lab':'home'
 const schools=[
 ['DZ Aviation','Orlando, FL · Florida','Cessna 172',165,75,'https://www.flydz.co/rates/'],
 ['DZ Aviation','Orlando, FL · Florida','Piper Archer',185,75,'https://www.flydz.co/rates/'],
@@ -54,7 +57,7 @@ const cases=[
 ['Metallurgy','A fatigue crack had grown from a manufacturing defect in the first-stage fan disk. The crack had escaped inspection.']],
 ['Independent hydraulic pump failures','The crew shut down all engines','A missed crack led to disk failure and damage across systems'],2,'The NTSB traced the missed fatigue crack to inspection and quality-control procedures that did not adequately account for human limitations. Distinguish the initiating failure from its downstream effects.','https://www.ntsb.gov/investigations/pages/dca89ma063.aspx']]
 let page,epoch=0
-async function save(key,value){try{await P.save(key,value);msg(P.name?'Saved to My Hangar':'Saved on this browser · Guest')}catch(err){msg('Save failed. '+err.message);throw err}}
+async function save(key,value){try{await P.save(key,value);msg(P.name?'Saved to your account':'Saved on this browser · Guest')}catch(err){msg('Save failed. '+err.message);throw err}}
 function favorite(key){return `<button data-save="${key}" aria-pressed="${!!P.state[key]}">${P.state[key]?'★ Saved':'☆ Save'}</button>`}
 main.addEventListener('click',async ev=>{
  const b=ev.target.closest('[data-save]');if(!b)return
@@ -63,17 +66,11 @@ main.addEventListener('click',async ev=>{
  if(page==='home')home();else b.outerHTML=favorite(k)
 })
 function home(){
- const d=P.state,entries=Object.entries(d),rounds=entries.filter(([k])=>k.startsWith('round-')).map(x=>x[1]).sort((a,b)=>b.time-a.time)
- const solved=cases.filter((c,i)=>d['case-'+i]).length
- const tracked=entries.filter(([k])=>k.startsWith('job-live-'));const saved=tracked.map(([,v])=>'<p>'+e(v.title)+' · '+e(v.status)+' '+line('#jobs','Manage')+'</p>').join('')+entries.filter(([k,v])=>v&&k.startsWith('fav-')).map(([k])=>{
- let [,type,id]=k.split('-'),item=(type==='jobs'?jobs:schools)[id]
- return item?`<div class="line">${line(item[type==='jobs'?3:5],item[0]+' · '+item[2])}${favorite(k)}</div>`:''}).join('')
+ const d=P.state
  main.innerHTML=`<div class="line"><h2>${P.name?'Welcome, '+e(P.name):'Guest pilot'}</h2>${line('#account',P.name?'Account settings':'Create an account or sign in')}</div>
- <p>${P.name?'Progress syncs with your pilot account.':'Guest progress stays in this browser. Sign in before training to sync across devices.'}</p>
+ <p>${P.name?'Your community profile and saved progress sync with your pilot account.':'Sign in to connect with other aviators and sync your progress across devices.'}</p>
  <form class="line" id="goal"><input style="flex:1;min-width:160px" maxlength="140" aria-label="Next training goal" placeholder="Next goal, e.g. practice radio calls" value="${e(d['goal-next'])}"><button>Save goal</button></form>
- <div class="grid">${tools.slice(1).map((k,i)=>`<article><small>0${i+1} / ${pages[k][2]}</small><h3>${pages[k][0]}</h3><p>${pages[k][1]}</p><div class="actions">${line('#'+k,'Open')}</div></article>`).join('')}</div>
- <div class="two"><article><h2>Training record</h2>${rounds.map(r=>`<p>${e(r.title)} · ${e(r.score)}/${e(r.total)} · Best ${e(r.best)}%</p>`).join('')||'<p>Finish a scored Flight Deck round to log your results.</p>'}${line('flight-deck.html','Practice on Flight Deck')}</article><article><h2>Saved list</h2>${saved||'<p>Save schools and employers here for later.</p>'}</article></div>
- <h2>Achievements</h2><div class="line">${[[rounds.length,'First debrief'],[solved,'Investigator'],[solved===3,'All cases closed'],[rounds.some(r=>r.best===100),'Perfect round']].map(([v,t])=>`<span class="tag">${v?'★':'☆'} ${t}</span>`).join('')}</div>`
+ <div class="grid">${tools.slice(1).map(k=>`<article><h3>${pages[k][0]}</h3><p>${pages[k][1]}</p><div class="actions">${line('#'+k,'Open')}</div></article>`).join('')}</div>`
  $('goal').onsubmit=ev=>{ev.preventDefault();save('goal-next',ev.target.elements[0].value)}
 }
 function validEmail(value){
@@ -171,7 +168,7 @@ function directory(work){
  const data=work?jobs:schools,kind=work?'jobs':'schools',statuses=['Interested','Applied','Interview','Offer','Closed']
  const price=r=>r[6]??(r[3]&&r[4]?r[3]+r[4]:Infinity)
  main.innerHTML=`<div class="line"><input id="filter" type="search" placeholder="${work?'Employer, role or keyword':'City, state, school or airplane'}" aria-label="Search"><select id="sort" aria-label="Filter or sort"><option value="">${work?'All roles':'All schools'}</option><option value="saved">Saved only</option>${work?jobs.map(r=>`<option>${r[1]}</option>`).join(''):'<option value="price">Lowest combined rate</option>'}</select></div>
- <p class="muted">${work?'Employer hiring pages and career programs. Check current vacancies and requirements with the employer. Save a listing to track it in My Hangar.':'Starter directory · US dollars per flight hour. Confirm fuel, taxes and briefing charges with the school. Prices can change.'}</p>
+ <p class="muted">${work?'Employer hiring pages and career programs. Check current vacancies and requirements with the employer. Save or track listings here; sign in to sync your application status across devices.':'Starter directory · US dollars per flight hour. Confirm fuel, taxes and briefing charges with the school. Prices can change.'}</p>
  ${work?'':`<div class="line">${line('https://aopa.org/destinations/?t=flightschools','Nationwide AOPA directory')}<a id="maps" target="_blank" rel="noopener">Search nearby on Maps ↗</a></div><label>Dual hours to compare<input id="hours" style="width:110px" type="number" min="1" max="500" value="10"></label>`}
  <strong id="count" aria-live="polite"></strong><section id="vacancies"></section><div class="grid" id="results"></div>${work?'':`<details><summary>Compare a local quote</summary><form id="quote"><label>School and aircraft<input required maxlength="80"></label><div class="two"><label>Rental per hour ($)<input type="number" min="0" step=".01" required></label><label>Instructor per hour ($)<input type="number" min="0" step=".01" required></label></div><button>Save quote</button></form><div id="quotes"></div></details>`}`
  let vacancies=null,now=epoch
@@ -246,7 +243,7 @@ async function community(kind){
  try{
  const list=(await P.api('feed')).filter(x=>x.kind===kind)
  if(current!==epoch)return
- $('feed').innerHTML=list.map(x=>`<article><pre>${e(x.body)}</pre>${x.answer?`<small>${qa?'Instructor response':'Moderator note'}</small><pre>${e(x.answer)}</pre>`:''}</article>`).join('')||`<article><h3>${qa?'No answers published yet':'No stories published yet'}</h3><p>${qa?'While you wait, explore the mock oral questions.':'Be the first to share a lesson, or try an investigation.'}</p>${qa?line('cfi.html#orals','Mock orals'):line('#lab','Open the lab')}</article>`
+ $('feed').innerHTML=list.map(x=>`<article><pre>${e(x.body)}</pre>${x.answer?`<small>${qa?'Instructor response':'Moderator note'}</small><pre>${e(x.answer)}</pre>`:''}</article>`).join('')||`<article><h3>${qa?'No answers published yet':'No stories published yet'}</h3><p>${qa?'While you wait, explore the mock oral questions.':'Be the first to share a lesson that helps another pilot.'}</p>${qa?line('cfi.html#orals','Mock orals'):''}</article>`
  }catch(err){if(current===epoch)$('feed').textContent='Could not load posts. Please try again later.'}
 }
 let releaseAdmin=()=>{}
@@ -462,12 +459,14 @@ function render(){
  window.dispatchEvent(new Event('hp-account'))
  releaseAdmin();releaseAdmin=()=>{};epoch++;msg('')
  const [k,n]=location.hash.slice(1).split('/')
- page=Object.prototype.hasOwnProperty.call(pages,k)?k:'home'
+ if(area==='hangar'&&Object.hasOwn(moved,k)){location.replace(moved[k]+location.hash);return}
+ if(area!=='hangar'&&k&&!tools.includes(k)){location.replace((Object.hasOwn(moved,k)?moved[k]:'my-hangar.html')+location.hash);return}
+ page=(tools.includes(k)||(area==='hangar'&&['account','review','privacy'].includes(k)))?k:defaultPage
  const [title,description]=pages[page]
- $('tag').textContent=tools.includes(page)?'The Holding Pattern / '+String(tools.indexOf(page)+1).padStart(2,'0'):'The Holding Pattern'
+ $('tag').textContent=area==='resources'?'Aviation Resources':area==='investigations'?'Flight Deck':'The Holding Pattern'
  $('sign').textContent=P.name||'Sign in'
  document.querySelector('h1').textContent=title;document.title=title+' • The Holding Pattern';$('intro').textContent=description
- $('tabs').innerHTML=tools.map(t=>`<a href="#${t}" ${page===t?'aria-current="page"':''}>${pages[t][2]}</a>`).join('')
+ $('tabs').innerHTML=(area==='resources'?'<a href="resources.html">‹ All resources</a>':area==='investigations'?'<a href="flight-deck.html">‹ Flight Deck</a>':'')+tools.map(t=>`<a href="#${t}" ${page===t?'aria-current="page"':''}>${pages[t][2]}</a>`).join('')
  if(page==='home')home()
  if(page==='profile'||page==='crew'||page==='twin'){const now=epoch;window.HangarProfiles[page](P,main,msg,()=>epoch===now)}
  if(page==='feed'){const now=epoch;window.HangarFeed.start(P,main,msg,()=>epoch===now)}
