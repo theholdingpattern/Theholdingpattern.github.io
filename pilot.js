@@ -6,6 +6,7 @@ const pages={
 home:['My Hangar','Connect with fellow aviators, share your progress and manage your pilot profile.','Dashboard'],
 profile:['Pilot Profile','Showcase your aviation experience, goals and interests.','Pilot Profile'],
 crew:['Crew Board','Find aviation friends, study partners, mentors and online flight simulator companions.','Crew Board'],
+dpe:['DPE Directory','Find a designated pilot examiner and compare ratings and checkride experiences.','DPE Directory'],
 debriefs:['Checkride Debriefs','Find a DPE by name, read pilot experiences and share your own checkride rating.','Checkride Debriefs'],
 feed:['Hangar Feed','Share aviation photos, training updates and accomplishments with the community.','Hangar Feed'],
 twin:['Find My Training Twin','Find other pilots at the same training stage and connect for study sessions.','Training Twin'],
@@ -20,7 +21,7 @@ review:['Admin Dashboard','View account activity and review community submission
 privacy:['Your data','Choose what to save and what to share.']}
 const area=document.body.dataset.area||'hangar'
 const moved={schools:'aviation-tools.html',board:'aviation-tools.html',jobs:'aviation-tools.html',lab:'investigations.html'}
-const tools=area==='resources'?['schools','board','jobs']:area==='investigations'?['lab']:['home','profile','crew','feed','twin','question','debriefs','confession']
+const tools=area==='resources'?['schools','board','jobs']:area==='investigations'?['lab']:['home','profile','crew','feed','twin','question','debriefs','dpe','confession']
 const defaultPage=area==='resources'?'schools':area==='investigations'?'lab':'home'
 const schools=[
 ['DZ Aviation','Orlando, FL · Florida','Cessna 172',165,75,'https://www.flydz.co/rates/'],
@@ -470,6 +471,7 @@ function render(){
  $('tabs').innerHTML=(area==='resources'?'<a href="resources.html">‹ All resources</a>':area==='investigations'?'<a href="flight-deck.html">‹ Flight Deck</a>':'')+tools.map(t=>`<a href="#${t}" ${page===t?'aria-current="page"':''}>${pages[t][2]}</a>`).join('')
  if(page==='home')home()
  if(page==='profile'||page==='crew'||page==='twin'){const now=epoch;window.HangarProfiles[page](P,main,msg,()=>epoch===now)}
+ if(page==='dpe'){const now=epoch;window.HangarFeed.directory(P,main,msg,()=>epoch===now,n)}
  if(page==='feed'||page==='debriefs'){const now=epoch;window.HangarFeed.start(P,main,msg,()=>epoch===now,page)}
  if(page==='account'){if(n==='reset')resetForm(location.hash.split('/')[2]||'');else account(n==='register'?'register':'login')}
  if(page==='schools'||page==='jobs')directory(page==='jobs')

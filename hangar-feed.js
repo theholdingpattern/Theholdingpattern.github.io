@@ -9,7 +9,7 @@ const debriefCategory='Checkride debrief'
 const starsHTML=()=>[1,2,3,4,5].map(n=>'<label><input type="radio" required name="stars" value="'+n+'" aria-label="'+n+' out of 5 stars"><span aria-hidden="true">★</span></label>').join('')
 function debriefHeader(p){
  const n=Number(p.stars)
- return '<h3>DPE · '+E(p.dpe)+'</h3><div class="dpe-rating"><span aria-hidden="true">'+('★'.repeat(n)+'☆'.repeat(5-n))+'</span> '+n+' / 5</div><p class="muted">'+E(p.certificate)+' · '+E(p.outcome)+'</p>'
+ return '<h3>DPE · <a href="'+dpeLink(p.dpe)+'">'+E(p.dpe)+'</a></h3><div class="dpe-rating"><span aria-hidden="true">'+('★'.repeat(n)+'☆'.repeat(5-n))+'</span> '+n+' / 5</div><p class="muted">'+E(p.certificate)+' · '+E(p.outcome)+'</p>'
 }
 const reasons=['Spam','Harassment','Inappropriate content','Private information','Other']
 const options=(values,first)=>'<option value="">'+E(first)+'</option>'+values.map(v=>'<option>'+E(v)+'</option>').join('')
@@ -59,7 +59,7 @@ function start(P,main,msg,active,mode='feed'){
   $('debriefLength').textContent=len+'/1200 characters (including headings)'
   $('debriefLength').classList.toggle('error',len>1200)
  }
- if(debriefs){form.addEventListener('input',lengthHint);lengthHint()}
+ if(debriefs){try{form.elements.dpe.value=decodeURIComponent(location.hash.split('/')[1]||'').slice(0,90)}catch{}form.addEventListener('input',lengthHint);lengthHint()}
  const syncSubmit=()=>{submit.disabled=!canPost||preparing||posting}
  function preview(){$('feedPreview').innerHTML=photo(draftPhoto);$('clearFeedPhoto').hidden=!draftPhoto}
  if(input)input.onchange=async()=>{const seq=++photoSeq;if(!input.files[0]){preparing=false;syncSubmit();return}preparing=true;syncSubmit();$('feedComposeStatus').textContent='Preparing photo…';try{const p=await prepare(input.files[0]);if(active()&&seq===photoSeq){draftPhoto=p;preview();$('feedComposeStatus').textContent='Photo ready.'}}catch(err){if(active()&&seq===photoSeq)$('feedComposeStatus').textContent=err.message}finally{if(active()&&seq===photoSeq){preparing=false;syncSubmit()}}}
@@ -85,17 +85,20 @@ function start(P,main,msg,active,mode='feed'){
  }
  $('feedRefresh').onclick=()=>load(false);$('feedMore').onclick=()=>load(true)
  filter.onsubmit=ev=>{ev.preventDefault();const d=new FormData(filter);filters=debriefs?{...baseFilter(),certificate:String(d.get('rating')||''),outcome:String(d.get('outcome')||''),dpe:String(d.get('query')||'').trim(),mine:d.get('mine')==='1'}:{category:String(d.get('category')||''),mine:d.get('mine')==='1'};load(false)}
+ bindPosts(P,msg,active)
+ load(false)
+}
+function bindPosts(P,msg,active,deleted){
  $('feedPosts').onclick=async ev=>{
   const b=ev.target.closest('button'),card=b?.closest('[data-post]');if(!b||!card||b.disabled)return;const id=Number(card.dataset.post),feedback=card.querySelector('.feed-feedback')
   if(b.hasAttribute('data-like')){b.disabled=true;try{const r=await P.api('hangarLike',{id,liked:b.getAttribute('aria-pressed')!=='true'});if(active()&&card.isConnected){b.setAttribute('aria-pressed',String(r.liked));b.textContent=(r.liked?'♥':'♡')+' Like · '+r.likes}}catch(err){if(active())feedback.textContent=err.message}finally{b.disabled=false}}
-  if(b.hasAttribute('data-delete')){if(!confirm('Permanently delete this post?'))return;b.disabled=true;try{await P.api('hangarDelete',{id});if(active()&&card.isConnected){card.remove();msg('Post deleted.')}}catch(err){if(active())feedback.textContent=err.message}finally{b.disabled=false}}
+  if(b.hasAttribute('data-delete')){if(!confirm('Permanently delete this post?'))return;b.disabled=true;try{await P.api('hangarDelete',{id});if(active()&&card.isConnected){card.remove();msg('Post deleted.');deleted?.()}}catch(err){if(active())feedback.textContent=err.message}finally{b.disabled=false}}
   if(b.hasAttribute('data-comments')){const box=card.querySelector('.feed-comments');if(!box.hidden){box.hidden=true;return}box.hidden=false;discussion(P,box,id,b,active)}
   if(b.hasAttribute('data-report')){const box=card.querySelector('.feed-report');box.hidden=false;box.innerHTML='<form><label>Report reason<select required>'+options(reasons,'Choose a reason')+'</select></label><div class="actions"><button class="primary">Send report</button><button type="button" data-cancel>Cancel</button></div></form>';const f=box.querySelector('form');f.querySelector('[data-cancel]').onclick=()=>{box.hidden=true;box.innerHTML=''};f.onsubmit=async ev=>{ev.preventDefault();const send=f.querySelector('.primary');send.disabled=true;try{await P.api('hangarReport',{id,reason:f.querySelector('select').value});if(active()&&card.isConnected){box.hidden=true;box.innerHTML='';b.textContent='Reported';b.disabled=true;feedback.textContent='Report sent to the moderation team.'}}catch(err){if(active())feedback.textContent=err.message;send.disabled=false}}}
  }
- load(false)
 }
 function debriefMarkup(){
- return '<div class="feed-layout"><div class="feed-column"><article class="feed-compose"><h2>Share your checkride experience</h2><p>Help the next pilot prepare. Share what was discussed, what you practiced and what you would do differently.</p><form id="feedForm"><div class="debrief-fields"><label>Certificate or rating<select required name="rating">'+options(ratings,'Select a certificate or rating')+'</select></label><label>Outcome<select required name="outcome">'+options(outcomes,'Select an outcome')+'</select></label></div><label>Designated pilot examiner (DPE)<input name="dpe" required maxlength="90" minlength="2" autocomplete="off" placeholder="Examiner’s full name"></label><fieldset class="rate-dpe"><legend>Rate your DPE</legend><div>'+starsHTML()+'<output id="chosenStars"></output></div></fieldset><label>Your experience with the DPE<textarea name="experience" required minlength="15" maxlength="1000" rows="4" placeholder="How did the examiner communicate, conduct the checkride and give feedback?"></textarea></label><label>Oral discussion <span class="muted">(optional)</span><textarea name="oral" rows="3" maxlength="600" placeholder="Topics, reasoning, scenarios or areas to review"></textarea></label><label>Flight portion <span class="muted">(optional)</span><textarea name="flight" rows="3" maxlength="600" placeholder="Maneuvers, procedures and lessons learned"></textarea></label><label>Lessons and advice (optional)<textarea maxlength="850" name="advice" rows="3" placeholder="What should the next applicant practice or understand?"></textarea></label><p class="muted" id="debriefLength" aria-live="polite"></p><label class="anon-option"><input type="checkbox" name="anonymous"> Publish anonymously</label><p class="muted">Debriefs appear here and in Hangar Feed. Anonymous posts hide your profile from members and moderators. The database retains an account link for deletion and private notices. Leave identifying details out of your story. Comments always show your username.</p><button type="submit" class="primary">Publish debrief</button><p id="feedComposeStatus" class="muted" role="status"></p></form></article><div class="feed-toolbar"><h2>Community debriefs</h2><button id="feedRefresh">Refresh</button></div><form id="feedFilter"><label>Search by DPE name<input name="query" type="search" maxlength="90" placeholder="Examiner’s first or last name"></label><div class="debrief-fields"><label>Certificate or rating<select name="rating">'+options(ratings,'All certificates and ratings')+'</select></label><label>Outcome<select name="outcome">'+options(outcomes,'All outcomes')+'</select></label><label>View<select name="mine"><option value="">Community</option><option value="1">My debriefs</option></select></label></div><button type="submit">Search</button></form><p id="feedStatus" class="muted" role="status"></p><section id="feedPosts"></section><button id="feedMore" hidden>Load more debriefs</button></div><aside class="feed-sidebar"><article><h2>Prepare together</h2><p>Debriefs are member-reported experiences. Describe your own experience respectfully. Include only the examiner’s professional name. Omit contact details, private information and exact test questions.</p><p class="muted">Use the current ACS, your instructor and aircraft documents to prepare. Every practical test is different. Passing a checkride or holding a profile badge does not validate the advice in a post.</p><a href="training.html#checkride">Checkride preparation resources →</a><p><a href="#feed">Back to Hangar Feed →</a></p></article></aside></div>'
+ return '<div class="feed-layout"><div class="feed-column"><article class="feed-compose"><h2>Share your checkride experience</h2><p>Help the next pilot prepare. Share what was discussed, what you practiced and what you would do differently.</p><form id="feedForm"><div class="debrief-fields"><label>Certificate or rating<select required name="rating">'+options(ratings,'Select a certificate or rating')+'</select></label><label>Outcome<select required name="outcome">'+options(outcomes,'Select an outcome')+'</select></label></div><label>Designated pilot examiner (DPE)<input name="dpe" required maxlength="90" minlength="2" autocomplete="off" placeholder="Examiner’s full name"></label><fieldset class="rate-dpe"><legend>Rate your DPE</legend><div>'+starsHTML()+'<output id="chosenStars"></output></div></fieldset><label>Your experience with the DPE<textarea name="experience" required minlength="15" maxlength="1000" rows="4" placeholder="How did the examiner communicate, conduct the checkride and give feedback?"></textarea></label><label>Oral discussion <span class="muted">(optional)</span><textarea name="oral" rows="3" maxlength="600" placeholder="Topics, reasoning, scenarios or areas to review"></textarea></label><label>Flight portion <span class="muted">(optional)</span><textarea name="flight" rows="3" maxlength="600" placeholder="Maneuvers, procedures and lessons learned"></textarea></label><label>Lessons and advice (optional)<textarea maxlength="850" name="advice" rows="3" placeholder="What should the next applicant practice or understand?"></textarea></label><p class="muted" id="debriefLength" aria-live="polite"></p><label class="anon-option"><input type="checkbox" name="anonymous"> Publish anonymously</label><p class="muted">Debriefs appear here and in Hangar Feed. Anonymous posts hide your profile from members and moderators. The database retains an account link for deletion and private notices. Leave identifying details out of your story. Comments always show your username.</p><button type="submit" class="primary">Publish debrief</button><p id="feedComposeStatus" class="muted" role="status"></p></form></article><div class="feed-toolbar"><h2>Community debriefs</h2><button id="feedRefresh">Refresh</button></div><form id="feedFilter"><label>Search by DPE name<input name="query" type="search" maxlength="90" placeholder="Examiner’s first or last name"></label><div class="debrief-fields"><label>Certificate or rating<select name="rating">'+options(ratings,'All certificates and ratings')+'</select></label><label>Outcome<select name="outcome">'+options(outcomes,'All outcomes')+'</select></label><label>View<select name="mine"><option value="">Community</option><option value="1">My debriefs</option></select></label></div><button type="submit">Search</button></form><p id="feedStatus" class="muted" role="status"></p><section id="feedPosts"></section><button id="feedMore" hidden>Load more debriefs</button></div><aside class="feed-sidebar"><article><h2>Prepare together</h2><a href="#dpe">Browse the DPE Directory →</a><p>Debriefs are member-reported experiences. Describe your own experience respectfully. Include only the examiner’s professional name. Omit contact details, private information and exact test questions.</p><p class="muted">Use the current ACS, your instructor and aircraft documents to prepare. Every practical test is different. Passing a checkride or holding a profile badge does not validate the advice in a post.</p><a href="training.html#checkride">Checkride preparation resources →</a><p><a href="#feed">Back to Hangar Feed →</a></p></article></aside></div>'
 }
 function discussion(P,box,post,button,active){
  let before=null,seq=0
@@ -116,5 +119,68 @@ async function admin(P,root,controls,paging,key,msg,active,reset){
  }catch(err){if(active()&&n===seq)msg(err.message)}}
  f.onchange=()=>{before=null;stack=[];load()};await load()
 }
-window.HangarFeed={start,admin}
+const nameKey=value=>String(value||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}]+/gu,' ').trim()
+const dpeLink=name=>'#dpe/'+encodeURIComponent(nameKey(name))
+function directory(P,main,msg,active,route){
+ if(!P.name){main.innerHTML='<article><h2>Explore the DPE Directory</h2><p>Sign in to browse examiner ratings and checkride experiences.</p><a class="btn primary" href="#account">Sign in or create an account</a></article>';return}
+ let key=''
+ try{key=decodeURIComponent(route||'')}catch{}
+ main.innerHTML='<div class="line"><a href="'+(key?'#dpe':'#debriefs')+'">'+(key?'‹ All examiners':'Checkride Debriefs →')+'</a><button id="updateDirectory">Refresh</button></div><p class="muted">Based on member debriefs. Names are entered by pilots. Examiners with the same name may share a listing, and spelling differences may create separate listings.</p><div id="dpePanel" aria-live="polite"></div>'
+ const panel=$('dpePanel')
+ let seq=0
+ async function refresh(){
+  const id=++seq
+  panel.textContent='Loading examiner ratings…'
+  try{
+   const data=await P.api('hangarFeed',{category:debriefCategory,directory:true})
+   if(!active()||seq!==id)return
+   if(!Array.isArray(data.directory))throw Error('Directory unavailable. Try refreshing.')
+   const groups=new Map()
+   for(const r of data.directory){
+    if(!groups.has(r.key))groups.set(r.key,{name:r.dpe,key:r.key,n:0,total:0,types:[]})
+    const item=groups.get(r.key)
+    item.n+=Number(r.n);item.total+=Number(r.total);item.types.push(r)
+   }
+   const summary=g=>'<div class="dpe-rating"><span aria-hidden="true">★</span> '+(g.total/g.n).toFixed(1)+' / 5 · '+g.n+' review'+(g.n===1?'':'s')+'</div>'
+   const types=g=>'<div class="dpe-types">'+g.types.map(t=>'<span class="feed-category">'+E(t.certificate)+' · '+Number(t.n)+'</span>').join('')+'</div>'
+   if(key){
+    const g=groups.get(key)
+    if(!g){panel.innerHTML='<article>No visible reviews for this examiner. <a href="#dpe">Browse the directory</a></article>';return}
+    panel.innerHTML='<article class="dpe-card"><h2>'+E(g.name)+'</h2>'+summary(g)+types(g)+'<a href="#debriefs/'+encodeURIComponent(g.name)+'">Share your experience →</a></article><div class="feed-toolbar"><h2>Checkride experiences</h2></div><p id="reviewStatus" role="status"></p><section id="feedPosts"></section><button id="olderReviews" hidden>More reviews</button>'
+    const box=$('feedPosts'),more=$('olderReviews'),status=$('reviewStatus')
+    bindPosts(P,msg,active,refresh)
+    let before=null
+    async function reviews(){
+     more.disabled=true;status.textContent='Loading reviews…'
+     try{
+      const r=await P.api('hangarFeed',{category:debriefCategory,exact:true,dpe:key,before})
+      if(!active()||seq!==id)return
+      const posts=(r.posts||[]).filter(p=>p.category===debriefCategory&&nameKey(p.dpe)===key)
+      box.insertAdjacentHTML('beforeend',posts.map(postCard).join(''))
+      const cursor=posts.filter(p=>!p.pinned).at(-1)?.id
+      more.hidden=!r.more||!cursor||before===cursor;before=cursor
+      status.textContent=box.children.length?'':'No visible reviews. Refresh to update this listing.'
+     }catch(err){status.textContent=err.message;more.hidden=false}
+     finally{more.disabled=false}
+    }
+    more.onclick=reviews;reviews();return
+   }
+   const all=Array.from(groups.values())
+   panel.innerHTML='<div class="dpe-filters"><label>Search by DPE name<input type="search" id="findDpe" placeholder="First or last name" maxlength="90"></label><label>Checkride type<select id="dpeType">'+options(ratings,'All checkrides')+'</select></label><label>Sort by<select id="dpeSort"><option value="name">Name A–Z</option><option value="count">Most reviewed</option><option value="score">Highest rated</option></select></label></div><p id="dpeCount" class="muted"></p><div class="dpe-grid" id="dpeResults"></div><button id="moreDpe" hidden>Show more examiners</button>'
+   let limit=18
+   function update(){
+    const terms=nameKey($('findDpe').value).split(' '),type=$('dpeType').value,order=$('dpeSort').value
+    const list=all.filter(g=>terms.every(t=>g.key.includes(t))&&(!type||g.types.some(r=>r.certificate===type)))
+    list.sort((a,b)=>(order==='score'?b.total/b.n-a.total/a.n:0)||(order!=='name'?b.n-a.n:0)||a.name.localeCompare(b.name))
+    $('dpeCount').textContent=list.length+' examiner'+(list.length===1?'':'s')+(type?' · Ratings include all checkride types':'')
+    $('dpeResults').innerHTML=list.slice(0,limit).map(g=>'<article class="dpe-card"><h3>'+E(g.name)+'</h3>'+summary(g)+types(g)+'<a aria-label="Read reviews for '+E(g.name)+'" href="'+dpeLink(g.name)+'">Read reviews →</a></article>').join('')||'<article><h3>'+(all.length?'No matching examiners':'No examiner reviews yet')+'</h3><p>'+(all.length?'Try a different spelling or checkride type.':'The first checkride debrief will create a listing here.')+'</p><a href="#debriefs">Share a debrief →</a></article>'
+    $('moreDpe').hidden=list.length<=limit
+   }
+   for(const field of ['findDpe','dpeType','dpeSort'])$(field).oninput=()=>{limit=18;update()}
+   $('moreDpe').onclick=()=>{limit+=18;update()};update()
+  }catch(err){if(active()&&seq===id)panel.textContent=err.message}
+ }
+ $('updateDirectory').onclick=refresh;refresh()
+}
+window.HangarFeed={start,admin,directory}
 })()
