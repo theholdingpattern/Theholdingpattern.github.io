@@ -145,3 +145,17 @@ nav a{grid-column:span 2}nav a:nth-child(n+4){grid-column:span 3}
 
 /* Redacted photo ID preview and private review */
 .verification-upload{border:1px solid var(--edge);border-radius:12px;padding:14px;min-width:0;margin:14px 0}.verification-upload legend{padding:0 6px;font-weight:700}.verification-id-preview{display:block;width:auto;max-width:100%;max-height:420px;object-fit:contain;margin:12px 0;border:1px solid var(--edge);border-radius:9px;background:#16161a}.verification-id-review{margin:12px 0}.verification-upload input[type=file]{padding:8px}
+
+.debrief-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}.debrief-fields label{min-width:0}
+#feedFilter .debrief-fields{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+#debriefLength.error{color:#ff9a9f;font-weight:600}
+@media(max-width:620px){.debrief-fields{grid-template-columns:1fr}#feedFilter .debrief-fields{grid-template-columns:1fr}}
+
+.rate-dpe{border:0;margin:0 0 14px;padding:0;min-width:0}.rate-dpe legend{font-weight:600;font-size:15px}
+.rate-dpe div,.anon-option{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.rate-dpe label{position:relative;cursor:pointer;margin:0;display:grid;place-items:center;width:44px;height:46px;font:30px system-ui;color:#787883}
+.rate-dpe input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;width:100%;height:100%}
+.rate-dpe input:focus-visible+span{outline:2px solid white;outline-offset:3px}
+.rate-dpe label.lit,.dpe-rating{color:#ffce68}.dpe-rating span{font:22px system-ui;letter-spacing:2px}.dpe-rating{font-weight:700}
+.rate-dpe output{font-size:14px;margin-left:5px}.anon-option input{margin:0 6px 0 0;width:20px;height:20px;accent-color:#db3546}
+.feed-post h3,.feed-body{overflow-wrap:anywhere}
