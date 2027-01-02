@@ -78,11 +78,12 @@ function crew(P,main,msg,active){
 async function twin(P,main,msg,active){
  if(!P.name)return guest(main,'find a training partner at your stage')
  main.innerHTML='<article>Loading your training stage…</article>'
- let own={}
- try{own=(await P.api('profileGet')).profile||{}}catch(err){if(active())main.innerHTML='<article><p class="error">'+escape(err.message)+'</p></article>';return}
+ let own={},listed=false
+ try{const result=await P.api('profileGet');own=result.profile||{};listed=result.visible===true}catch(err){if(active())main.innerHTML='<article><p class="error">'+escape(err.message)+'</p></article>';return}
  if(!active())return
- main.innerHTML='<article class="twin-intro"><div class="crew-intro"><div><h2>Find your training twin</h2><p>Find pilots and simulator enthusiasts at the same training stage.</p></div><a class="btn" href="#profile">Update my profile</a></div><form id="twinForm" class="twin-form"><label>Training stage<select required name="stage">'+select(stages,own.stage,'Choose your training stage')+'</select></label><button class="primary">Find my training twin</button></form><p class="muted">Matches are suggestions based on self-reported profiles. Confirm goals, schedules and qualifications together before arranging a flight or training session.</p></article><p id="twinStatus" role="status" class="muted"></p><div id="crewResults" class="grid crew-grid"></div><div class="actions" id="twinMore"></div>'
+ main.innerHTML='<article class="twin-intro"><div class="crew-intro"><div><h2>Find your training twin</h2><p>Find pilots and simulator enthusiasts at the same training stage.</p></div><a class="btn" href="#profile">Update my profile</a></div><p class="panel">To find your Training Twin, enable <strong>Show my profile on the Crew Board</strong> in your Pilot Profile. This allows members at your training stage to discover and connect with you.</p><form id="twinForm" class="twin-form"><label>Training stage<select required name="stage">'+select(stages,own.stage,'Choose your training stage')+'</select></label><button class="primary">Find my training twin</button></form><p class="muted">Matches are suggestions based on self-reported profiles. Confirm goals, schedules and qualifications together before arranging a flight or training session.</p></article><p id="twinStatus" role="status" class="muted"></p><div id="crewResults" class="grid crew-grid"></div><div class="actions" id="twinMore"></div>'
  const form=$('twinForm')
+ if(!listed){form.elements.stage.disabled=true;form.querySelector('button').disabled=true;$('twinStatus').textContent='Make your Crew Board profile visible to start matching.';return}
  let serial=0,selected={},all=[],offset=0,more=false
  async function search(append){
   const n=++serial;const button=form.querySelector('button');button.disabled=true;$('twinStatus').textContent='Finding training partners…'
