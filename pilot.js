@@ -394,10 +394,11 @@ function moderation(){
   const req=++serial
   reset();msg('Loading…');$('items').innerHTML='';$('paging').innerHTML=''
   try{
-   if(!legacy){const access=await P.api('admin',{tab:'permissions'},key);if(!alive()||req!==serial)return;permissions=access.permissions||{};if((tab==='hangarFeed'&&!permissions.feed&&!owner)||(tab==='reports'&&!permissions.reports&&!owner)||(tab==='verifications'&&!permissions.badges&&!owner)){tab='overview';controls();return load()}}
+   if(!legacy){const access=await P.api('admin',{tab:'permissions'},key);if(!alive()||req!==serial)return;permissions=access.permissions||{};if((['hangarFeed','dpeLinks'].includes(tab)&&!permissions.feed&&!owner)||(tab==='reports'&&!permissions.reports&&!owner)||(tab==='verifications'&&!permissions.badges&&!owner)){tab='overview';controls();return load()}}
    if(tab==='verifications'){ $('switcher').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));await window.PilotVerification.admin(P,$('items'),$('controls'),$('paging'),key,msg,()=>alive()&&req===serial&&tab==='verifications',reset,owner);return }
    if(tab==='reports'){ $('switcher').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));await window.HangarAdmin.reports(P,$('items'),$('controls'),$('paging'),key,msg,()=>alive()&&req===serial&&tab==='reports',reset);return }
    if(tab==='hangarFeed'){ $('switcher').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));await window.HangarFeed.admin(P,$('items'),$('controls'),$('paging'),key,msg,()=>alive()&&req===serial&&tab==='hangarFeed',reset);return }
+   if(tab==='dpeLinks'){ $('switcher').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));await window.HangarFeed.duplicates(P,$('items'),$('controls'),$('paging'),key,msg,()=>alive()&&req===serial&&tab==='dpeLinks',reset);return }
    const data=legacy?legacyData(await P.api('review',{},key)):await P.api('admin',{tab,kind,search,offset,pilot,filter,sort,extended:true},key)
    if(!alive()||req!==serial)return
    const {counts,queue,rows,total,stats}=data
@@ -405,7 +406,7 @@ function moderation(){
    msg(legacy?'Moderation mode · Counts and search cover up to 200 submissions. Account tools require the server update.':'')
    $('numbers').innerHTML=metrics(legacy?[['In queue',queue.pending],['Published',queue.posts-queue.pending],['Total loaded',queue.posts]]:[['Registered pilots',counts.total],['Active · 7 days',counts.active],['New · 7 days',counts.joined]])
    const tabs=[['overview','Overview'],['pending','Pending · '+queue.pending],['published','Published · '+(queue.posts-queue.pending)]]
-   if(!legacy){if(owner||permissions.feed)tabs.push(['hangarFeed','Hangar Feed']);if(owner||permissions.reports)tabs.push(['reports','Report Center']);if(owner||permissions.badges)tabs.push(['verifications','Verification Requests']);tabs.push(['users','Users'],['history','Username history'],['audit','Admin log'])}
+   if(!legacy){if(owner||permissions.feed)tabs.push(['hangarFeed','Hangar Feed'],['dpeLinks','DPE duplicates']);if(owner||permissions.reports)tabs.push(['reports','Report Center']);if(owner||permissions.badges)tabs.push(['verifications','Verification Requests']);tabs.push(['users','Users'],['history','Username history'],['audit','Admin log'])}
    if(owner)tabs.push(['announcements','Announcements'],['networks','IP bans'])
    $('switcher').innerHTML=tabs.map(([id,label])=>`<button data-tab="${id}" aria-pressed="${id===tab}">${label}</button>`).join('')
    $('switcher').querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.tab))

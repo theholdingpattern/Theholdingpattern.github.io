@@ -143,6 +143,11 @@ function directory(P,main,msg,active,route){
    }
    const summary=g=>'<div class="dpe-rating"><span aria-hidden="true">★</span> '+(g.total/g.n).toFixed(1)+' / 5 · '+g.n+' review'+(g.n===1?'':'s')+'</div>'
    const types=g=>'<div class="dpe-types">'+g.types.map(t=>'<span class="feed-category">'+E(t.certificate)+' · '+Number(t.n)+'</span>').join('')+'</div>'
+   for(const {src,dst} of data.links||[]){
+    const group=groups.get(dst)
+    if(group)(group.aliases??=[]).push(src)
+   }
+   key=(data.links||[]).find(l=>l.src===key)?.dst||key
    if(key){
     const g=groups.get(key)
     if(!g){panel.innerHTML='<article>No visible reviews for this examiner. <a href="#dpe">Browse the directory</a></article>';return}
@@ -170,7 +175,7 @@ function directory(P,main,msg,active,route){
    let limit=18
    function update(){
     const terms=nameKey($('findDpe').value).split(' '),type=$('dpeType').value,order=$('dpeSort').value
-    const list=all.filter(g=>terms.every(t=>g.key.includes(t))&&(!type||g.types.some(r=>r.certificate===type)))
+    const list=all.filter(g=>[g.key,...(g.aliases||[])].some(k=>terms.every(t=>k.includes(t)))&&(!type||g.types.some(r=>r.certificate===type)))
     list.sort((a,b)=>(order==='score'?b.total/b.n-a.total/a.n:0)||(order!=='name'?b.n-a.n:0)||a.name.localeCompare(b.name))
     $('dpeCount').textContent=list.length+' examiner'+(list.length===1?'':'s')+(type?' · Ratings include all checkride types':'')
     $('dpeResults').innerHTML=list.slice(0,limit).map(g=>'<article class="dpe-card"><h3>'+E(g.name)+'</h3>'+summary(g)+types(g)+'<a aria-label="Read reviews for '+E(g.name)+'" href="'+dpeLink(g.name)+'">Read reviews →</a></article>').join('')||'<article><h3>'+(all.length?'No matching examiners':'No examiner reviews yet')+'</h3><p>'+(all.length?'Try a different spelling or checkride type.':'The first checkride debrief will create a listing here.')+'</p><a href="#debriefs">Share a debrief →</a></article>'
@@ -182,5 +187,49 @@ function directory(P,main,msg,active,route){
  }
  $('updateDirectory').onclick=refresh;refresh()
 }
-window.HangarFeed={start,admin,directory}
+async function duplicates(P,root,controls,paging,key,msg,active,reset){
+ controls.innerHTML='<button id="refreshDpe">Refresh listings</button>'
+ const refresh=$('refreshDpe')
+ async function load(note=''){
+  reset();refresh.disabled=true;root.innerHTML='';msg('Loading DPE listings…')
+  try{
+   const {entries,links}=await P.api('admin',{tab:'dpeLinks'},key)
+   if(!active())return
+   msg(note)
+   const choices='<option value="">Choose an examiner</option>'+entries.map((r,i)=>'<option value="'+i+'">'+E(r.name)+' · '+r.n+' review'+(r.n===1?'':'s')+'</option>').join('')
+   root.innerHTML=`<article><h3>Mark as duplicate</h3>
+    <p>Link two spellings only if they refer to the same examiner. Future reviews under either spelling will appear together.</p>
+    ${entries.length<2?'<p>At least two examiner listings are needed to create a link.</p>':`
+    <div class="dpe-filters"><label>Duplicate listing<select id="dpeFrom">${choices}</select></label>
+    <label>Listing to keep<select id="dpeKeep">${choices}</select></label></div>
+    <p id="dpePreview" role="status"></p><button id="linkDpe" disabled>Mark as duplicate</button>`}</article>
+    <article><h3>Linked listings</h3>${links.map((l,i)=>'<p>'+E(l.original)+' → '+E(l.label)+' <button data-undo-dpe="'+i+'">Undo link</button></p>').join('')||'<p>No linked listings yet.</p>'}</article>`
+   if(entries.length>=2){
+    const from=$('dpeFrom'),keep=$('dpeKeep'),save=$('linkDpe'),preview=$('dpePreview')
+    from.onchange=keep.onchange=()=>{
+     reset()
+     const a=entries[from.value],b=entries[keep.value]
+     save.disabled=!a||!b||a===b
+     preview.textContent=save.disabled?(a&&b?'Choose a different listing to keep.':''):`Keep ${b.name} with ${a.n+b.n} reviews and a combined rating of ${((a.total+b.total)/(a.n+b.n)).toFixed(1)} / 5.`
+     save.onclick=()=>change({action:'linkDpe',source:a.key,target:b.key,fromCount:a.n,toCount:b.n,total:a.total+b.total},`Link ${a.name} to ${b.name}? ${preview.textContent}`,'Listings linked.')
+    }
+   }
+   root.querySelectorAll('[data-undo-dpe]').forEach(btn=>btn.onclick=()=>{
+    const l=links[btn.dataset.undoDpe]
+    change({action:'unlinkDpe',source:l.source,target:l.target},`Separate ${l.original} from ${l.label}? Reviews will follow their original spelling and any remaining links.`,'Link removed.')
+   })
+  }catch(err){if(active())msg(err.message)}
+  finally{refresh.disabled=false}
+ }
+ async function change(body,question,note){
+  if(!active()||!confirm(question))return
+  reset();refresh.disabled=true
+  root.querySelectorAll('button,select').forEach(el=>el.disabled=true)
+  try{await P.api('manage',body,key)}catch(err){note=err.message}
+  if(active())await load(note)
+ }
+ refresh.onclick=()=>load()
+ await load()
+}
+window.HangarFeed={start,admin,directory,duplicates}
 })()
