@@ -53,7 +53,7 @@ function flightSchool(readBuild, freeze) {
  }
  let state,log=[],last,lock,view=false,drag=null,az=0,el=.23,ta=0,te=.23,rudder=0,paused=false;
  function reset(){
-  state={u:0,w:0,v:0,r:0,p:0,q:0,l:0,right:0,t:0,dist:0,run:0,land:0,air:false,clock:0,fault:-1};
+  state={u:0,w:0,v:0,r:0,p:0,q:0,l:0,right:0,t:0,dist:0,run:0,land:0,air:false,clock:0,fault:-1,approach:false,rollout:false};
   log=[];last=null;lock=null;drag=null;rudder=0;center();$('vectors').hidden=true
  }
  function step(x,dt){
@@ -75,17 +75,29 @@ function flightSchool(readBuild, freeze) {
    x.psi+=dt*(ail*.44+pedal*.5+split*.25)*clamp(s.u/6,0,1)/(1+s.u/16);
    x.theta+=(clamp((x.auto?.14:elevator*.2)*v/ref,0,.16)-x.theta)*(1-exp(-dt*4));x.phi*=exp(-dt*6);
    dx=s.u*sin(x.psi);dz=-s.u*cos(x.psi);s.dist+=dt*s.u;
-   if(!x.brake&&v>=F.vs*K*sqrt(1.225/a.rho)*1.18&&(elevator>.17||x.auto&&power>.68)){
+   if(s.rollout&&(elevator<.12||power>.65))s.rollout=false;
+   if(!s.rollout&&!x.brake&&v>=F.vs*K*sqrt(1.225/a.rho)*1.18&&(elevator>.17||x.auto&&power>.68)){
     s.u=v;x.air=true;x.y=.24;x.theta=.146;s.w=1.6;s.v=0;s.run=s.dist;s.dist=0;s.p=s.q=s.r=0
    }
   }else{
    const V=max(4,hypot(s.u,s.w,s.v)),gamma=atan2(s.w+jitter*.23,max(3,s.u));
    A=(x.theta-gamma)/D;beta=atan2(s.v+jitter*.17,max(3,s.u));
    F=forces(a,V,A,f,x.y,s.p,s.r,ail,beta,x.gear);
+   // Capture only descending approaches. Blend out for a go-around.
+   if(x.y>23||s.w>1.5||power>.72)s.approach=false;
+   else if(help&&s.w<-.25&&x.y<21&&!x.auto)s.approach=true;
    const L=F.L,phi=x.phi,prop=a.prop&&!a.twin?power:0,drive=x.auto?.14:elevator,
    trimAlpha=(-2+17*(ref/max(ref*1.25,V))**2)-.06*(x.theta/D-3)+c.trim*.085+cg*6,
-   desired=(help||x.auto)?((x.auto?.115:elevator*.28)+max(-.035,(F.vs*K/max(10,V))**2*.29-.035)+c.trim*.0015+cg*.1):
+   normalPitch=(help||x.auto)?((x.auto?.115:elevator*.28)+max(-.035,(F.vs*K/max(10,V))**2*.29-.035)+c.trim*.0015+cg*.1):
     gamma+(trimAlpha+drive*18+f*.055)*D,
+   // Solve the linear lift curve for level flight, then add a shallow
+   // flight path. Flare by reducing the requested sink, never by changing velocity.
+   agl=max(0,x.y-.08),blend=help&&s.approach?clamp((21-agl)/12,0,1):0,
+   ratio=F.vs*K*sqrt(1.225/a.rho)/V,root=-2-f*.19,
+   level=(root+(F.crit-root)*min(1,ratio*ratio)-.25)*D,
+   sink=.8+min(1,agl/5)*min(2.3,V*.045+f*.025),
+   target=level+atan2(-sink,V)+elevator*(elevator>0?.18:.105)+c.trim*.0015,
+   desired=normalPitch+blend*(target-normalPitch),
    inertia=a.mass/a.m,tail=[1,1.14,.88][a.p[4]],
    pitchMoment=(desired-x.theta)*authority*tail*(help?6:3.7)*(1-cg*2)-s.q*(help?4:2.45)-.48*F.sep;
    s.q+=dt*pitchMoment/inertia;
@@ -108,7 +120,7 @@ function flightSchool(readBuild, freeze) {
   if((s.clock-=dt)<=0){s.clock=.25;log.push(last);if(log.length>3600)log.shift()}
   return {...x,dx,dz,climb,ias,stall:x.air&&F.stall,warn:x.air&&A>F.crit-3,split,over:over&&c.assist===2}
  }
- function landed(){state.w=state.v=state.dist=0;state.u=max(0,state.u-c.head*K)}
+ function landed(){state.approach=false;state.rollout=true;state.p=state.q=state.r=0;state.w=state.v=state.dist=0;state.u=max(0,state.u-c.head*K)}
  function center(){az=ta=0;el=te=.23}
  const flight=$('flight'),canvas=$('vectors'),ctx=canvas.getContext('2d'),panel=$('school');
  flight.addEventListener('pointerdown',ev=>{
