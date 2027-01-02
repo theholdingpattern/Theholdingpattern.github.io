@@ -56,21 +56,54 @@ async function profile(P,main,msg,active){
   catch(err){if(active())$('profileFeedback').textContent=err.message}finally{if(active())submit.disabled=false}
  }
 }
+function drawCrewCards(P,people,msg,active){
+   $('crewResults').innerHTML=people.map((p,i)=>'<article class="crew-card">'+(p.matchReasons?.length?'<small>'+escape(p.matchReasons.join(' · '))+'</small>':p.match>0?'<small>Recommended match</small>':'')+details(p)+'<div class="actions"><button type="button" data-message="'+i+'">Message @'+escape(p.name)+'</button></div><div class="crew-compose" id="crewCompose'+i+'" hidden></div></article>').join('')
+   $('crewResults').querySelectorAll('[data-message]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.message),p=people[i],box=$('crewCompose'+i);box.hidden=false;box.innerHTML='<form><label>Message to @'+escape(p.name)+'<textarea required maxlength="2000" placeholder="Introduce yourself and suggest a study session or flight."></textarea></label><div class="actions"><button class="primary">Send message</button><button type="button" data-cancel>Cancel</button></div><p role="status"></p></form>';const f=box.querySelector('form');f.querySelector('[data-cancel]').onclick=()=>{box.hidden=true;box.innerHTML=''};f.onsubmit=async ev=>{ev.preventDefault();const send=f.querySelector('.primary');send.disabled=true;try{await P.api('message',{to:p.name,body:f.querySelector('textarea').value});if(active()){box.innerHTML='<p>Message sent. <a href="inbox.html">Open inbox →</a></p>';msg('Message sent to @'+p.name)}}catch(err){if(active()){f.querySelector('[role=status]').textContent=err.message;send.disabled=false}}};f.querySelector('textarea').focus()})
+}
 function crew(P,main,msg,active){
  if(!P.name)return guest(main,'meet other pilots and flight simulator enthusiasts')
- main.innerHTML='<article><div class="crew-intro"><div><h2>Find your crew</h2><p>Meet aviation friends at every stage, from your first lesson to the airlines, or find a partner for an online flight simulator session.</p></div><a class="btn primary" href="#profile">Edit or join with your profile</a></div><form id="crewFilter" class="crew-filter"><label>Search<input name="q" type="search" maxlength="100" placeholder="Name, region, simulator, interests…"></label><label>Training stage<select name="stage">'+select(stages,'','All stages')+'</select></label><label>Looking for<select name="interest">'+select(interests,'','All interests')+'</select></label><button type="submit">Find pilots</button></form><p class="muted">Matching interests and training backgrounds come first. Profiles are self-reported. Verify qualifications and suitability independently before flying together.</p></article><p id="crewStatus" role="status" class="muted"></p><div id="crewResults" class="grid crew-grid"></div><div class="actions" id="crewPaging"></div>'
+ main.innerHTML='<article><div class="crew-intro"><div><h2>Find your crew</h2><p>Meet aviation friends at every stage, from your first lesson to the airlines, or find a partner for an online flight simulator session.</p></div><div class="actions"><a class="btn primary" href="#twin">Find my training twin</a><a class="btn" href="#profile">Edit or join with your profile</a></div></div><form id="crewFilter" class="crew-filter"><label>Search<input name="q" type="search" maxlength="100" placeholder="Name, region, simulator, interests…"></label><label>Training stage<select name="stage">'+select(stages,'','All stages')+'</select></label><label>Looking for<select name="interest">'+select(interests,'','All interests')+'</select></label><button type="submit">Find pilots</button></form><p class="muted">Matching interests and training backgrounds come first. Profiles are self-reported. Verify qualifications and suitability independently before flying together.</p></article><p id="crewStatus" role="status" class="muted"></p><div id="crewResults" class="grid crew-grid"></div><div class="actions" id="crewPaging"></div>'
  let offset=0,request=0,query={}
  const form=$('crewFilter')
  async function load(){
   const n=++request;$('crewStatus').textContent='Finding crew members…';$('crewResults').innerHTML='';$('crewPaging').innerHTML=''
   try{const r=await P.api('crew',{...query,offset});if(!active()||n!==request)return;const people=Array.isArray(r.profiles)?r.profiles:[];$('crewStatus').textContent=people.length?'Showing '+people.length+' crew members':'No crew members found. Try different filters, or join the board yourself.'
-   $('crewResults').innerHTML=people.map((p,i)=>'<article class="crew-card">'+(p.match>0?'<small>Recommended match</small>':'')+details(p)+'<div class="actions"><button type="button" data-message="'+i+'">Message @'+escape(p.name)+'</button></div><div class="crew-compose" id="crewCompose'+i+'" hidden></div></article>').join('')
-   $('crewResults').querySelectorAll('[data-message]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.message),p=people[i],box=$('crewCompose'+i);box.hidden=false;box.innerHTML='<form><label>Message to @'+escape(p.name)+'<textarea required maxlength="2000" placeholder="Introduce yourself and suggest a study session or flight."></textarea></label><div class="actions"><button class="primary">Send message</button><button type="button" data-cancel>Cancel</button></div><p role="status"></p></form>';const f=box.querySelector('form');f.querySelector('[data-cancel]').onclick=()=>{box.hidden=true;box.innerHTML=''};f.onsubmit=async ev=>{ev.preventDefault();const send=f.querySelector('.primary');send.disabled=true;try{await P.api('message',{to:p.name,body:f.querySelector('textarea').value});if(active()){box.innerHTML='<p>Message sent. <a href="inbox.html">Open inbox →</a></p>';msg('Message sent to @'+p.name)}}catch(err){if(active()){f.querySelector('[role=status]').textContent=err.message;send.disabled=false}}};f.querySelector('textarea').focus()})
+   drawCrewCards(P,people,msg,active)
    $('crewPaging').innerHTML=(offset?'<button id="crewPrev">Previous</button>':'')+(r.more?'<button id="crewNext">Next</button>':'')
    if($('crewPrev'))$('crewPrev').onclick=()=>{offset=Math.max(0,offset-12);load()};if($('crewNext'))$('crewNext').onclick=()=>{offset+=12;load()}
   }catch(err){if(active()&&n===request)$('crewStatus').textContent=err.message}
  }
  form.onsubmit=ev=>{ev.preventDefault();offset=0;query=Object.fromEntries(new FormData(form));load()};load()
 }
-window.HangarProfiles={profile,crew}
+async function twin(P,main,msg,active){
+ if(!P.name)return guest(main,'find a training partner at your stage')
+ main.innerHTML='<article>Finding your training preferences…</article>'
+ let own={}
+ try{own=(await P.api('profileGet')).profile||{}}catch(err){if(active())main.innerHTML='<article><p class="error">'+escape(err.message)+'</p></article>';return}
+ if(!active())return
+ main.innerHTML='<article class="twin-intro"><div class="crew-intro"><div><h2>Find your training twin</h2><p>A study partner who is working toward the same aviation milestone. Find pilots with similar goals and compatible availability.</p></div><a class="btn" href="#profile">Update my profile</a></div><form id="twinForm" class="twin-form"><label>Training stage<select required name="stage">'+select(stages,own.stage,'Choose your training stage')+'</select></label><label>Goals or rating<input name="goals" maxlength="240" value="'+escape(own.goals||'')+'" placeholder="Instrument checkride, first solo, commercial…"></label><label>Availability<input name="availability" maxlength="100" value="'+escape(own.availability||'')+'" placeholder="Evenings, weekends, time zone…"></label><button class="primary">Find my training twin</button></form><p class="muted">Matches are suggestions based on self-reported profiles. Confirm goals, schedules and qualifications together before arranging a flight or training session.</p></article><p id="twinStatus" role="status" class="muted"></p><div id="crewResults" class="grid crew-grid"></div><div class="actions" id="twinMore"></div>'
+ const form=$('twinForm')
+ let serial=0,selected={},all=[],offset=0,more=false
+ const words=s=>new Set(String(s||'').toLowerCase().match(/[a-z0-9]+/g)?.filter(t=>t.length>2&&!['the','and','for','with','from','want','working','toward','pilot','aviation','flight','flying','training','have','will','this','that','looking'].includes(t))||[])
+ const overlap=(a,b)=>[...words(a)].filter(x=>words(b).has(x))
+ function ranked(){
+  return all.map(p=>{const goals=overlap(selected.goals,[p.goals,p.ratings,p.certificates,p.experience].join(' ')),times=overlap(selected.availability,[p.availability,p.region].join(' ')),common=(p.interests||[]).filter(x=>['Study buddy','Checkride prep','Mentoring'].includes(x)||(own.interests||[]).includes(x));return {...p,matchReasons:['Same training stage',...(goals.length?['Similar goals']:[]),...(times.length?['Similar availability']:[]),...(common.length?['Shared interests']:[])],score:goals.length*4+times.length*3+common.length*2}}).sort((a,b)=>b.score-a.score)
+ }
+ async function search(append){
+  const n=++serial;const button=form.querySelector('button');button.disabled=true;$('twinStatus').textContent='Finding training partners…'
+  if(!append){all=[];offset=0;$('crewResults').innerHTML=''}
+  $('twinMore').innerHTML=''
+  try{
+   for(let i=0;i<3;i++){const r=await P.api('crew',{stage:selected.stage,offset});if(!active()||n!==serial)return;for(const p of r.profiles||[])if(!all.some(x=>x.name===p.name))all.push(p);offset+=12;more=!!r.more;if(!more)break}
+   if(!active()||n!==serial)return
+   const matches=ranked();drawCrewCards(P,matches,msg,active)
+   $('twinStatus').textContent=matches.length?matches.length+' matching pilots · strongest shared goals and availability first':'No listed pilots at this stage yet. Try the Crew Board, or invite a training partner to join.'
+   if(more){$('twinMore').innerHTML='<button id="twinLoad">Search more profiles</button>';$('twinLoad').onclick=()=>search(true)}
+  }catch(err){if(active()&&n===serial)$('twinStatus').textContent=err.message}
+  finally{if(active()&&n===serial)button.disabled=false}
+ }
+ form.onsubmit=ev=>{ev.preventDefault();selected=Object.fromEntries(new FormData(form));if(selected.stage)search(false)}
+ if(stages.includes(own.stage)){selected={stage:own.stage,goals:own.goals||'',availability:own.availability||''};search(false)}else $('twinStatus').textContent='Choose your training stage to find matching members.'
+}
+window.HangarProfiles={profile,crew,twin}
 })()
