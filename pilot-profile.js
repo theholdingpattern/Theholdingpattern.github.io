@@ -5,13 +5,14 @@ const interests=['Study buddy','Checkride prep','Flight simulator sessions','VAT
 const fields=[['displayName','Display name',48,'Your preferred name'],['bio','Bio',500,'Tell other aviators about yourself',true],['certificates','Pilot certificates',120,'Student, Private, Commercial, ATP…'],['ratings','Ratings and endorsements',120,'Instrument, ASEL, AMEL…'],['hours','Total real-world flight hours',12,'Optional, e.g. 125.5'],['experience','Flight experience',220,'Aircraft experience, sim hours, or background',true],['goals','Aviation goals',240,'What you are working toward',true],['aircraft','Favorite or familiar aircraft',100,'e.g. C172, PA-28, A320'],['region','General region or time zone',80,'City/region or time zone (not an address)'],['availability','Availability',100,'Weekends, evenings, flexible…'],['simulator','Flight simulator / online network',100,'MSFS, X-Plane, DCS, VATSIM, IVAO…']]
 const escape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const $=id=>document.getElementById(id)
-const select=(items,chosen,placeholder)=>'<option value="">'+escape(placeholder)+'</option>'+items.map(x=>'<option'+(x===chosen?' selected':'')+'>'+escape(x)+'</option>').join('')
+const stageLabel=x=>x==='ATP / airline pilot'?'ATP / Airline pilot':x
+const select=(items,chosen,placeholder)=>'<option value="">'+escape(placeholder)+'</option>'+items.map(x=>'<option value="'+escape(x)+'"'+(x===chosen?' selected':'')+'>'+escape(stageLabel(x))+'</option>').join('')
 const validPhoto=x=>typeof x==='string'&&x.length<=40000&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(x)
 function avatar(p){
  return validPhoto(p.photo)?'<img class="crew-avatar" src="'+escape(p.photo)+'" alt="Profile picture">':'<span class="crew-avatar avatar-placeholder" aria-label="No profile picture">'+escape((p.displayName||p.name||'P').slice(0,2).toUpperCase())+'</span>'
 }
 function details(p){
- const list=[['Training stage',p.stage],['Certificates',p.certificates],['Ratings',p.ratings],['Real-world hours',p.hours],['Experience',p.experience],['Goals',p.goals],['Aircraft',p.aircraft],['Region / time zone',p.region],['Availability',p.availability],['Simulator / network',p.simulator]].filter(([,v])=>v!==''&&v!=null)
+ const list=[['Training stage',stageLabel(p.stage)],['Certificates',p.certificates],['Ratings',p.ratings],['Real-world hours',p.hours],['Experience',p.experience],['Goals',p.goals],['Aircraft',p.aircraft],['Region / time zone',p.region],['Availability',p.availability],['Simulator / network',p.simulator]].filter(([,v])=>v!==''&&v!=null)
  return '<div class="crew-heading">'+avatar(p)+'<div><h2>'+escape(p.displayName||p.name||'Your profile')+'</h2><p>@'+escape(p.name||'')+'</p></div></div>'+(p.bio?'<p class="profile-bio">'+escape(p.bio)+'</p>':'')+(list.length?'<dl class="profile-details">'+list.map(([k,v])=>'<div><dt>'+escape(k)+'</dt><dd>'+escape(v)+'</dd></div>').join('')+'</dl>':'')+((p.interests||[]).length?'<div class="crew-tags">'+p.interests.map(x=>'<span>'+escape(x)+'</span>').join('')+'</div>':'')
 }
 async function resizePhoto(file){
