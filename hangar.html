@@ -67,19 +67,41 @@ aside{padding:18px;display:flex;flex-direction:column;gap:14px}#parts{display:gr
 #radar{position:absolute;right:var(--r);top:calc(var(--t) + 148px);width:min(32vw,150px);border-radius:14px;border:1px solid #9fbac9;pointer-events:none}
 @media(orientation:landscape) and (max-height:550px){#utility{top:calc(var(--t) + 57px)}#radar{top:calc(var(--t) + 94px);width:clamp(70px,26vh,135px)}.coach{max-width:52%}}
 @media(max-height:400px){#radar{right:calc(var(--r) + 114px);width:78px}}
+</style><style>
+#openLab{margin-top:0;width:100%;background:#1d3041;color:#b3e6ff;border-color:#39566a}
+#vectors{position:absolute;inset:0;pointer-events:none}
+#labBar{position:absolute;top:calc(var(--t) + 111px);left:var(--l);display:flex;gap:4px}
+#labBar button,#school button{font-size:13px;padding:8px;background:#132537;color:white}
+#yaw{display:flex;gap:2px}#yaw button{width:30px;min-height:33px}
+#school{box-sizing:border-box;margin:auto;width:min(660px,96vw);max-height:94dvh;border-radius:20px;border:1px solid #3e5269;background:#0e1926;color:#f6f8fa;line-height:1.5;font:15px/1.55 system-ui;text-align:left;padding:0 16px 24px;overscroll-behavior:contain;touch-action:pan-y;user-select:text}
+#school::backdrop{background:#040812b8}
+#school .schoolHead{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:2;padding:12px 0;background:#0e1926;font-size:18px}
+#school b{margin-right:auto}#school #schoolExit{background:#bf293c}
+#school .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#school label,#school summary{color:#e6effa;font-size:13px;font-weight:650}
+#school summary{cursor:pointer;color:#8fdcff}#school details{padding:10px;background:#182c3f;border-radius:10px}
+#school input[type=range],#school select{width:100%;margin:5px 0;display:block;min-height:32px;accent-color:#ee5367;touch-action:auto}
+#school select{background:#192e42;color:white;border:1px solid #41617e;border-radius:7px;font-size:14px;padding:6px}
+#school output,#school a{color:#85dcff}#school p{font-size:14px;color:#c3d1df;margin:10px 0}
+#school h3{margin:22px 0 10px;font-size:19px}#school canvas{display:block;width:100%;border-radius:12px;background:#08111c;margin:12px 0}
+@media(max-height:500px){#labBar{top:calc(var(--t) + 56px)}#labBar button,#utility button{padding:5px;font-size:12px}.coach{max-width:45%}#aux{bottom:6px}}
+@media(max-width:400px){#school .duo{gap:7px}#school{padding-inline:10px}#labBar button,#utility button{padding:6px}}
 </style></head>
 <body><main><header><a href="index.html"><img src="hangar-logo.svg?v=com" alt="">The Holding Pattern <span> / Hangar 01</span></a><a href="flight-deck.html">‹ Flight Deck</a></header>
 <div id="shop"><section id="stage" aria-label="Airplane viewer"><canvas id="screen"></canvas>
 <div id="overlay"><div class="row"><div><small id="serial">THP • 01</small><h1 id="name">Build Your Own Airplane</h1></div><button id="zoom">Full view</button></div>
 <div><div id="views"><button id="hood">Open engine</button><button id="side">Side</button><button id="top">Top</button><button id="listen">Test engine</button><button id="spin">Rotate</button></div><p id="drag">Drag to orbit • Pinch or scroll to zoom</p></div></div>
-<div id="flight" hidden><div class="hud"><button id="pause" aria-label="Pause flight">Pause</button><div class="glass"><div><b id="speed">0</b><small>KT</small></div><div><b id="alt">0</b><small>FT AGL</small></div><div><b id="hdg">000</b><small>HDG</small></div><div><b id="score">0/5</b><small>Gates</small></div></div><button id="reset">Reset</button></div>
-<div id="utility"><button id="mute" aria-label="Toggle flight sound">Sound on</button><button hidden id="mapToggle">Map</button></div><canvas hidden id="radar" width="320" height="320" aria-label="North-up airport map"></canvas><div class="coach" id="coach"></div>
+<div id="flight" hidden><canvas hidden id="vectors"></canvas><div class="hud"><button id="pause" aria-label="Pause flight">Pause</button><div class="glass"><div><b id="speed">0</b><small>KT</small></div><div><b id="alt">0</b><small>FT AGL</small></div><div><b id="hdg">000</b><small>HDG</small></div><div><b id="score">0/5</b><small>Gates</small></div></div><button id="reset">Reset</button></div>
+<div id="labBar"><button id="inLab">Lab</button><button id="chase">Recenter</button></div><div id="utility"><button id="mute" aria-label="Toggle flight sound">Sound on</button><button hidden id="mapToggle">Map</button></div><canvas hidden id="radar" width="320" height="320" aria-label="North-up airport map"></canvas><div class="coach" id="coach"></div>
 <div id="pad" role="group" aria-label="Drag left or right to bank. Pull down to climb, push up to descend."><span>DOWN</span><span>UP</span><span>L</span><span>R</span><div id="knob"></div></div>
 <div id="throttle" role="slider" aria-label="Throttle" aria-valuemin="0" aria-valuemax="100" tabindex="0"><b id="power"></b><div id="rail"><div id="fill"></div><div id="lever"></div></div><small>Power</small></div>
 <div hidden id="right" role="slider" aria-label="Right throttle" aria-valuemin="0" aria-valuemax="100" tabindex="0"><b id="powerR"></b><div id="railR"><div id="fillR"></div><div id="leverR"></div></div><small>Right</small></div>
-<div id="aux"><button id="flaps">Flaps 0°</button><button id="brake">Brake</button></div><button id="launch" class="go">Take off</button><div id="modal" class="popup" hidden></div>
+<div id="aux"><div id="yaw"><button id="yawL" aria-label="Left rudder">L</button><button id="yawR" aria-label="Right rudder">R</button></div><button id="flaps">Flaps 0°</button><button id="brake">Brake</button></div><button id="launch" class="go">Take off</button><div id="modal" class="popup" hidden></div>
 </div>
 <div id="failure" hidden>3D graphics couldn’t start. Enable WebGL or open the <a href="flight-deck.html#builder-2d" style="color:#ff9494">lightweight builder</a>.</div></section>
-<aside><div class="row"><small>Configure</small><button id="undo">Reset build</button></div><div id="parts"></div><h2 id="section"></h2><div id="choices"></div><div id="spec" aria-live="polite"></div><div class="measures" id="totals"></div><button class="go" id="fly">Fly this airplane ›</button></aside></div>
-<footer><span>Fictional designs and simplified flight physics • All specifications are simulated. For play only.</span><a href="flight-deck.html#builder-2d">Classic 2D builder ›</a></footer></main>
-<script src="hangar.js?v=hubs5" onerror="document.getElementById('failure').hidden=false"></script></body></html>
+<aside><div class="row"><small>Configure</small><button id="undo">Reset build</button></div><button id="openLab">Aerodynamics Lab &amp; lessons ›</button><div id="parts"></div><h2 id="section"></h2><div id="choices"></div><div id="spec" aria-live="polite"></div><div class="measures" id="totals"></div><button class="go" id="fly">Fly this airplane ›</button></aside></div>
+<footer><span>Fictional designs and simplified flight physics • All specifications are simulated. Educational simulation only.</span><a href="flight-deck.html#builder-2d">Classic 2D builder ›</a></footer></main>
+<script src="flight-lab.js?v=21"></script><script defer src="hangar.js?v=school21" onerror="document.getElementById('failure').hidden=false"></script><dialog id="school"><div class="schoolHead"><b>Flight school</b><button id="normal">Defaults</button><button id="schoolExit">Done</button></div>
+<label><input id="showFlow" type="checkbox"> Flight overlays · lift, thrust, drag &amp; weight</label>
+<p>Drag open space to orbit. Recenter returns to chase view. Use L / R or Z / X for rudder. Open Lab to pause. Green lift arrows turn red at separation. Blue shows thrust, orange drag and pink weight. Tip spirals illustrate vortices. Select a profile in the hangar.</p>
+<div id="lessonBody"></div></dialog></body></html>
