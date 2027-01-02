@@ -77,18 +77,13 @@ function crew(P,main,msg,active){
 }
 async function twin(P,main,msg,active){
  if(!P.name)return guest(main,'find a training partner at your stage')
- main.innerHTML='<article>Finding your training preferences…</article>'
+ main.innerHTML='<article>Loading your training stage…</article>'
  let own={}
  try{own=(await P.api('profileGet')).profile||{}}catch(err){if(active())main.innerHTML='<article><p class="error">'+escape(err.message)+'</p></article>';return}
  if(!active())return
- main.innerHTML='<article class="twin-intro"><div class="crew-intro"><div><h2>Find your training twin</h2><p>A study partner who is working toward the same aviation milestone. Find pilots with similar goals and compatible availability.</p></div><a class="btn" href="#profile">Update my profile</a></div><form id="twinForm" class="twin-form"><label>Training stage<select required name="stage">'+select(stages,own.stage,'Choose your training stage')+'</select></label><label>Goals or rating<input name="goals" maxlength="240" value="'+escape(own.goals||'')+'" placeholder="Instrument checkride, first solo, commercial…"></label><label>Availability<input name="availability" maxlength="100" value="'+escape(own.availability||'')+'" placeholder="Evenings, weekends, time zone…"></label><button class="primary">Find my training twin</button></form><p class="muted">Matches are suggestions based on self-reported profiles. Confirm goals, schedules and qualifications together before arranging a flight or training session.</p></article><p id="twinStatus" role="status" class="muted"></p><div id="crewResults" class="grid crew-grid"></div><div class="actions" id="twinMore"></div>'
+ main.innerHTML='<article class="twin-intro"><div class="crew-intro"><div><h2>Find your training twin</h2><p>Find pilots and simulator enthusiasts at the same training stage.</p></div><a class="btn" href="#profile">Update my profile</a></div><form id="twinForm" class="twin-form"><label>Training stage<select required name="stage">'+select(stages,own.stage,'Choose your training stage')+'</select></label><button class="primary">Find my training twin</button></form><p class="muted">Matches are suggestions based on self-reported profiles. Confirm goals, schedules and qualifications together before arranging a flight or training session.</p></article><p id="twinStatus" role="status" class="muted"></p><div id="crewResults" class="grid crew-grid"></div><div class="actions" id="twinMore"></div>'
  const form=$('twinForm')
  let serial=0,selected={},all=[],offset=0,more=false
- const words=s=>new Set(String(s||'').toLowerCase().match(/[a-z0-9]+/g)?.filter(t=>t.length>2&&!['the','and','for','with','from','want','working','toward','pilot','aviation','flight','flying','training','have','will','this','that','looking'].includes(t))||[])
- const overlap=(a,b)=>[...words(a)].filter(x=>words(b).has(x))
- function ranked(){
-  return all.map(p=>{const goals=overlap(selected.goals,[p.goals,p.ratings,p.certificates,p.experience].join(' ')),times=overlap(selected.availability,[p.availability,p.region].join(' ')),common=(p.interests||[]).filter(x=>['Study buddy','Checkride prep','Mentoring'].includes(x)||(own.interests||[]).includes(x));return {...p,matchReasons:['Same training stage',...(goals.length?['Similar goals']:[]),...(times.length?['Similar availability']:[]),...(common.length?['Shared interests']:[])],score:goals.length*4+times.length*3+common.length*2}}).sort((a,b)=>b.score-a.score)
- }
  async function search(append){
   const n=++serial;const button=form.querySelector('button');button.disabled=true;$('twinStatus').textContent='Finding training partners…'
   if(!append){all=[];offset=0;$('crewResults').innerHTML=''}
@@ -96,14 +91,14 @@ async function twin(P,main,msg,active){
   try{
    for(let i=0;i<3;i++){const r=await P.api('crew',{stage:selected.stage,offset});if(!active()||n!==serial)return;for(const p of r.profiles||[])if(!all.some(x=>x.name===p.name))all.push(p);offset+=12;more=!!r.more;if(!more)break}
    if(!active()||n!==serial)return
-   const matches=ranked();drawCrewCards(P,matches,msg,active)
-   $('twinStatus').textContent=matches.length?matches.length+' matching pilots · strongest shared goals and availability first':'No listed pilots at this stage yet. Try the Crew Board, or invite a training partner to join.'
+   const matches=all.filter(p=>p.stage===selected.stage).sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'})).map(p=>({...p,matchReasons:['Same training stage']}));drawCrewCards(P,matches,msg,active)
+   $('twinStatus').textContent=matches.length?matches.length+' matching pilots · same training stage':'No listed pilots at this stage yet. Try the Crew Board, or invite a training partner to join.'
    if(more){$('twinMore').innerHTML='<button id="twinLoad">Search more profiles</button>';$('twinLoad').onclick=()=>search(true)}
   }catch(err){if(active()&&n===serial)$('twinStatus').textContent=err.message}
   finally{if(active()&&n===serial)button.disabled=false}
  }
- form.onsubmit=ev=>{ev.preventDefault();selected=Object.fromEntries(new FormData(form));if(selected.stage)search(false)}
- if(stages.includes(own.stage)){selected={stage:own.stage,goals:own.goals||'',availability:own.availability||''};search(false)}else $('twinStatus').textContent='Choose your training stage to find matching members.'
+ form.onsubmit=ev=>{ev.preventDefault();selected={stage:form.elements.stage.value};if(selected.stage)search(false)}
+ if(stages.includes(own.stage)){selected={stage:own.stage};search(false)}else $('twinStatus').textContent='Choose your training stage to find matching members.'
 }
 window.HangarProfiles={profile,crew,twin}
 })()
