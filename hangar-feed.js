@@ -108,16 +108,50 @@ function discussion(P,box,post,button,active){
  }catch(err){if(active()&&n===seq)controls.textContent=err.message}}
  load(false)
 }
-async function admin(P,root,controls,paging,key,msg,active,reset){
- controls.innerHTML='<div class="line"><label>Feed moderation<select id="hangarAdminFilter"><option value="">Reported posts</option><option value="all">All posts</option><option value="hidden">Hidden posts</option></select></label></div>'
+async function moderation(P,root,controls,paging,key,msg,active,reset){
+ controls.innerHTML='<div class="actions"><button id="reviewDpe">DPE reviews</button><button id="duplicateDpe">Duplicate listings</button></div><div id="dpeTools"></div>'
+ const reviews=$('reviewDpe'),links=$('duplicateDpe'),tools=$('dpeTools')
+ let generation=0
+ function show(isReviews){
+  const token=++generation
+  reviews.setAttribute('aria-pressed',String(isReviews))
+  links.setAttribute('aria-pressed',String(!isReviews))
+  paging.innerHTML=''
+  const render=isReviews?admin:duplicates
+  return render(P,root,tools,paging,key,msg,()=>active()&&token===generation,reset,isReviews)
+ }
+ reviews.onclick=()=>show(true)
+ links.onclick=()=>show(false)
+ await show(true)
+}
+async function admin(P,root,controls,paging,key,msg,active,reset,dpeOnly=false){
+ controls.innerHTML=dpeOnly?
+ '<div class="line"><label>DPE reviews<select id="hangarAdminFilter"><option value="all">All reviews</option><option value="">Reported reviews</option><option value="hidden">Taken down</option></select></label><form id="dpeSearch" class="actions"><label>Examiner name<input type="search" maxlength="90" id="dpeQuery"></label><button>Search</button></form></div><p>Take down a review to hide it from members. You can restore it under Taken down.</p>':'<div class="line"><label>Feed moderation<select id="hangarAdminFilter"><option value="">Reported posts</option><option value="all">All posts</option><option value="hidden">Hidden posts</option></select></label></div>'
  let before=null,stack=[],seq=0
  const f=$('hangarAdminFilter')
- async function load(){reset();const n=++seq;root.innerHTML='';paging.innerHTML='';msg('Loading Hangar Feed moderation…')
- try{const r=await P.api('admin',{tab:'hangarFeed',filter:f.value,before},key);if(!active()||n!==seq)return;msg('');const rows=r.posts||[];root.innerHTML=rows.map(p=>'<article class="feed-post" data-admin-post="'+Number(p.id)+'"><small>'+E(p.category)+' · #'+Number(p.id)+(p.hidden?' · Hidden':'')+(p.pinned?' · Pinned':'')+(p.locked?' · Discussion locked':'')+'</small><h3>'+(p.anonymous?'Anonymous':'@'+E(p.name))+'</h3>'+(p.dpe?'<p>DPE · '+E(p.dpe)+' · '+Number(p.stars)+'/5</p>':'')+'<p>'+E(p.anonymous?new Date(p.created).toISOString().slice(0,10):date(p.created))+' · '+Number(p.reports)+' report(s)'+(p.reasons?' · '+E(p.reasons):'')+'</p><p class="feed-body">'+E(p.body)+'</p>'+photo(p.photo)+'<div class="actions"><button data-action="'+(p.hidden?'feedRestore':'feedHide')+'">'+(p.hidden?'Restore post':'Hide post')+'</button>'+(p.reports?'<button data-action="feedDismiss">Dismiss reports</button>':'')+'<button data-action="feedPin" data-enabled="'+!p.pinned+'">'+(p.pinned?'Unpin post':'Pin post')+'</button><button data-action="feedLock" data-enabled="'+!p.locked+'">'+(p.locked?'Unlock discussion':'Lock discussion')+'</button></div></article>').join('')||'<article>No posts in this view.</article>'
- root.querySelectorAll('[data-action]').forEach(b=>b.onclick=async()=>{const id=Number(b.closest('[data-admin-post]').dataset.adminPost),action=b.dataset.action;if(!confirm(b.textContent+' #'+id+'?'))return;const reason=action!=='feedDismiss'?prompt('Optional reason shown privately to this member (500 characters maximum)') : '';if(reason===null)return;if(reason.length>500){msg('Shorten the reason to 500 characters.');return}b.disabled=true;try{await P.api('manage',{reason,action,id,enabled:b.dataset.enabled==='true'},key);if(active())load()}catch(err){if(active())msg(err.message);b.disabled=false}})
- paging.innerHTML=(stack.length?'<button id="hangarAdminPrev">Previous</button>':'')+(r.more?'<button id="hangarAdminNext">Next</button>':'');if($('hangarAdminPrev'))$('hangarAdminPrev').onclick=()=>{before=stack.pop();load()};if($('hangarAdminNext'))$('hangarAdminNext').onclick=()=>{stack.push(before);before=rows.at(-1).id;load()}
+ async function load(){reset();const n=++seq;root.innerHTML='';paging.innerHTML='';msg(dpeOnly?'Loading DPE reviews…':'Loading Hangar Feed moderation…')
+ try{
+  let cursor=before,more=false,rows=[]
+  // Bound each search to five feed pages and continue from the last unfiltered ID.
+  for(let page=0;page<5;page++){
+   const r=await P.api('admin',{tab:'hangarFeed',filter:f.value,before:cursor},key)
+   if(!active()||n!==seq)return
+   const posts=r.posts||[]
+   rows=dpeOnly?posts.filter(p=>p.dpe&&nameKey(p.dpe).includes(query)):posts
+   more=!!r.more&&posts.length>0
+   cursor=posts.at(-1)?.id
+   if(!more||rows.length||!dpeOnly)break
+  }
+  msg('')
+  root.innerHTML=rows.map(p=>'<article class="feed-post" data-admin-post="'+Number(p.id)+'"><small>'+E(p.category)+' · #'+Number(p.id)+(p.hidden?' · Hidden':'')+(p.pinned?' · Pinned':'')+(p.locked?' · Discussion locked':'')+'</small><h3>'+(p.anonymous?'Anonymous':'@'+E(p.name))+'</h3>'+(p.dpe?'<p>DPE · '+E(p.dpe)+' · '+Number(p.stars)+'/5</p>':'')+'<p>'+E(p.anonymous?new Date(p.created).toISOString().slice(0,10):date(p.created))+' · '+Number(p.reports)+' report(s)'+(p.reasons?' · '+E(p.reasons):'')+'</p><p class="feed-body">'+E(p.body)+'</p>'+photo(p.photo)+'<div class="actions"><button data-action="'+(p.hidden?'feedRestore':'feedHide')+'">'+(dpeOnly?(p.hidden?'Restore review':'Take down review'):(p.hidden?'Restore post':'Hide post'))+'</button>'+(p.reports?'<button data-action="feedDismiss">Dismiss reports</button>':'')+(dpeOnly?'':'<button data-action="feedPin" data-enabled="'+!p.pinned+'">'+(p.pinned?'Unpin post':'Pin post')+'</button><button data-action="feedLock" data-enabled="'+!p.locked+'">'+(p.locked?'Unlock discussion':'Lock discussion')+'</button>')+'</div></article>').join('')||(dpeOnly?'<article>'+(more?'No matching reviews in this batch. Select Next to keep searching.':'No matching reviews in this view.')+'</article>':'<article>No posts in this view.</article>')
+ root.querySelectorAll('[data-action]').forEach(b=>b.onclick=async()=>{const id=Number(b.closest('[data-admin-post]').dataset.adminPost),action=b.dataset.action;if(!confirm(b.textContent+' #'+id+'?'))return;const reason=action!=='feedDismiss'?prompt('Optional reason shown privately to this member (500 characters maximum)') : '';if(reason===null)return;if(reason.length>500){msg('Shorten the reason to 500 characters.');return}b.disabled=true;try{await P.api('manage',{reason,action,id,enabled:b.dataset.enabled==='true'},key);if(active()&&n===seq)load()}catch(err){if(active()&&n===seq)msg(err.message);b.disabled=false}})
+ paging.innerHTML=(stack.length?'<button id="hangarAdminPrev">Previous</button>':'')+(more?'<button id="hangarAdminNext">Next</button>':'');if($('hangarAdminPrev'))$('hangarAdminPrev').onclick=()=>{before=stack.pop();load()};if($('hangarAdminNext'))$('hangarAdminNext').onclick=()=>{stack.push(before);before=cursor;load()}
  }catch(err){if(active()&&n===seq)msg(err.message)}}
- f.onchange=()=>{before=null;stack=[];load()};await load()
+ let query=''
+ function restart(){before=null;stack=[];query=dpeOnly?nameKey($('dpeQuery').value):'';load()}
+ f.onchange=restart
+ if(dpeOnly)$('dpeSearch').onsubmit=e=>{e.preventDefault();restart()}
+ await load()
 }
 const nameKey=value=>String(value||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}]+/gu,' ').trim()
 const dpeLink=name=>'#dpe/'+encodeURIComponent(nameKey(name))
@@ -231,5 +265,5 @@ async function duplicates(P,root,controls,paging,key,msg,active,reset){
  refresh.onclick=()=>load()
  await load()
 }
-window.HangarFeed={start,admin,directory,duplicates}
+window.HangarFeed={start,admin,directory,duplicates,moderation}
 })()
