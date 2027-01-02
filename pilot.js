@@ -253,7 +253,7 @@ let releaseAdmin=()=>{}
 function moderation(){
  const current=epoch
  const drafts=new Map()
- let owner=false,filter='',sort='',pilot=null,legacy=false,key='',tab='users',kind='',search='',offset=0,serial=0,timer
+ let permissions={},owner=false,filter='',sort='',pilot=null,legacy=false,key='',tab='users',kind='',search='',offset=0,serial=0,timer
  const alive=()=>epoch===current&&page==='review'
  const date=t=>t?new Date(t).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'Not recorded'
  function lock(){
@@ -273,12 +273,12 @@ function moderation(){
    f.reset();f.querySelector('button').disabled=true;msg('Checking access…')
    try{
     const r=staff?await P.api('staffUnlock'):await P.api('unlock',{},secret)
-    owner=r.owner===true
+    owner=r.owner===true;permissions=r.permissions||{}
     legacy=false
     if(!alive()||attempt!==serial){P.api('lock',{},r.key).catch(()=>{});return}
     pilot=null;key=r.key;tab='overview';offset=0;kind=sort=filter=search=''
     main.innerHTML='<div class="line"><h2>Community</h2><button id="reloadAdmin">Refresh</button><button id="lockAdmin">Lock dashboard</button></div><div id="numbers" class="stats"></div><div id="switcher" class="actions"></div><div id="controls"></div><section id="items"></section><div id="paging" class="line"></div>'
-    $('reloadAdmin').parentElement.querySelector('h2').textContent=owner?'Owner dashboard':'Admin dashboard'
+    $('reloadAdmin').parentElement.querySelector('h2').textContent=owner?'Head Admin Panel':'Admin dashboard'
     $('reloadAdmin').onclick=()=>load();$('lockAdmin').onclick=()=>{lock();msg('Dashboard locked.')}
     controls();load()
    }catch(err){if(alive()){msg(err.message);f.querySelector('button').disabled=false}}
@@ -311,7 +311,7 @@ function moderation(){
    select('Post type',{'':'All submissions',question:'Ask a CFI',confession:'Anonymous confessions'},v=>kind=v)
    select('Post order',{'':'Newest first',old:'Oldest first'},v=>sort=v)
   }else if(tab==='users'){
-   select('Member filter',{'':'All pilots',active:'Active this week',new:'Joined this week',inactive:'Inactive or unknown',verified:'Verified email',unverified:'Unverified or missing email',restricted:'Restricted',admins:'Admins',banned:'Banned accounts'},v=>filter=v)
+   select('Member filter',{'':'All pilots',active:'Active this week',new:'Joined this week',inactive:'Inactive or unknown',verified:'Verified email',unverified:'Unverified or missing email',restricted:'Restricted',admins:'Admins',banned:'Banned accounts',suspended:'Temporarily suspended'},v=>filter=v)
    select('Member order',{'':'Recent activity',joined:'Newest accounts',name:'Username A–Z'},v=>sort=v)
   }
  }
@@ -383,8 +383,9 @@ function moderation(){
  }
 
  function members(rows){
-  $('items').innerHTML=rows.map(r=>`<article><small>Account #${r.pilot}${r.staff?' · Admin':''}${r.banned?' · Banned':''} · ${r.verified?'Email verified':'Email unverified'}${r.posting?' · Posting paused':''}${r.messaging?' · Messaging paused':''}</small><h3>@${e(r.name)}</h3><p>${e(r.email||'No email added')}</p><div class="pilotrow"><div><small>Joined</small>${e(date(r.joined))}</div><div><small>Last sign-in</small>${e(date(r.signed))}</div><div><small>Last active</small>${e(date(r.seen))}</div><div><small>Training</small>${r.rounds} rounds · ${r.cases} cases</div><button data-history="${r.pilot}">${r.changes} ${r.changes===1?"change":"changes"}</button></div><details><summary>Manage access</summary><div class="actions">${['posting','messaging','signout'].map(a=>`<button data-action="${a}" data-pilot="${r.pilot}">${a==='signout'?'Sign out all sessions':(r[a]?'Restore ':'Pause ')+a}</button>`).join('')}</div></details>${ownerTools(r)}</article>`).join('')
+  $('items').innerHTML=rows.map(r=>`<article><small>Account #${r.pilot}${r.staff?' · Admin':''}${r.banned?' · Banned':''} · ${r.verified?'Email verified':'Email unverified'}${r.posting?' · Posting paused':''}${r.messaging?' · Messaging paused':''}</small><h3>@${e(r.name)}</h3><p>${e(r.email||'No email added')}</p><div class="pilotrow"><div><small>Joined</small>${e(date(r.joined))}</div><div><small>Last sign-in</small>${e(date(r.signed))}</div><div><small>Last active</small>${e(date(r.seen))}</div><div><small>Training</small>${r.rounds} rounds · ${r.cases} cases</div><button data-history="${r.pilot}">${r.changes} ${r.changes===1?"change":"changes"}</button></div><details><summary>Manage access</summary><div class="actions">${['posting','messaging','signout'].map(a=>`<button data-action="${a}" data-pilot="${r.pilot}">${a==='signout'?'Sign out all sessions':(r[a]?'Restore ':'Pause ')+a}</button>`).join('')}</div></details>${window.HangarAdmin.tools(r,owner,permissions)}${ownerTools(r)}</article>`).join('')
   bindOwner(rows)
+  window.HangarAdmin.bind($('items'),rows,P,key,manage,msg,alive)
   $('items').querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{
    const r=rows.find(x=>x.pilot===Number(b.dataset.pilot)),action=b.dataset.action
    manage({action,pilot:r.pilot,name:r.name,pause:!r[action]},b.textContent+' for @'+r.name+'?')
@@ -394,6 +395,8 @@ function moderation(){
   const req=++serial
   reset();msg('Loading…');$('items').innerHTML='';$('paging').innerHTML=''
   try{
+   if(!legacy){const access=await P.api('admin',{tab:'permissions'},key);if(!alive()||req!==serial)return;permissions=access.permissions||{};if((tab==='hangarFeed'&&!permissions.feed&&!owner)||(tab==='reports'&&!permissions.reports&&!owner)){tab='overview';controls();return load()}}
+   if(tab==='reports'){ $('switcher').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));await window.HangarAdmin.reports(P,$('items'),$('controls'),$('paging'),key,msg,()=>alive()&&req===serial&&tab==='reports',reset);return }
    if(tab==='hangarFeed'){ $('switcher').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));await window.HangarFeed.admin(P,$('items'),$('controls'),$('paging'),key,msg,()=>alive()&&req===serial&&tab==='hangarFeed',reset);return }
    const data=legacy?legacyData(await P.api('review',{},key)):await P.api('admin',{tab,kind,search,offset,pilot,filter,sort,extended:true},key)
    if(!alive()||req!==serial)return
@@ -402,7 +405,7 @@ function moderation(){
    msg(legacy?'Moderation mode · Counts and search cover up to 200 submissions. Account tools require the server update.':'')
    $('numbers').innerHTML=metrics(legacy?[['In queue',queue.pending],['Published',queue.posts-queue.pending],['Total loaded',queue.posts]]:[['Registered pilots',counts.total],['Active · 7 days',counts.active],['New · 7 days',counts.joined]])
    const tabs=[['overview','Overview'],['pending','Pending · '+queue.pending],['published','Published · '+(queue.posts-queue.pending)]]
-   if(!legacy)tabs.push(['hangarFeed','Hangar Feed'],['users','Users'],['history','Username history'],['audit','Admin log'])
+   if(!legacy){if(owner||permissions.feed)tabs.push(['hangarFeed','Hangar Feed']);if(owner||permissions.reports)tabs.push(['reports','Report Center']);tabs.push(['users','Users'],['history','Username history'],['audit','Admin log'])}
    if(owner)tabs.push(['announcements','Announcements'],['networks','IP bans'])
    $('switcher').innerHTML=tabs.map(([id,label])=>`<button data-tab="${id}" aria-pressed="${id===tab}">${label}</button>`).join('')
    $('switcher').querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.tab))
@@ -473,7 +476,7 @@ function render(){
  if(page==='board')board()
  if(page==='question'||page==='confession')community(page)
  if(page==='review')moderation()
- if(page==='privacy')main.innerHTML=`<article><h2>Accounts and notes</h2><p>Guest data stays in this browser. Signed-in goals, saved items, training results and saved kneeboard notes go to the site’s Railway database. Site administrators can see your username, email, sign-in and activity dates, and training totals. Pilot profiles and pictures are stored in the account database. Profiles are private unless you choose to list them on the Crew Board. Listed details are visible to signed-in members; you can unlist your profile at any time. Do not include private contact information or certificate numbers. Profile qualifications are self-reported. Hangar Feed posts, photos and likes are associated with the member account and visible to signed-in members; reports are available to moderators. Members can delete their own posts. Account deletion removes those posts, reactions and reports. Training Twin finds listed Crew Board profiles at your selected training stage. Email addresses are used for sign-in, verification and password recovery. When enabled, Resend handles account emails. Passwords are salted and hashed. A session token lives in this tab for up to seven days. Save your private recovery code. Account deletion removes your account and synced items. Administrators retain the username change log with your account ID, old and new usernames and timestamps, even after deletion.</p><h2>Submissions</h2><p>You must sign in to read and submit posts. The site checks your session but does not attach your username or email to a question or confession. Hangar Feed posts are different: your username is shown with your post. Private messages include the sender and recipient usernames and are stored on the server. Deleting an account removes its messages for both participants. The submission database stores the category, text, review status, ID and response. The service uses a network identifier to limit spam and keeps a keyed fingerprint of the last IP used for sign-in or account activity to enforce network bans. Active IP bans remain until lifted. Hosting providers may retain technical logs. Do not include personal information. Submissions may remain until removed by a moderator. Contact TheHoldingPattern@Outlook.com to request removal using the text or post details.</p><button id="erase">Clear guest data</button></article>`
+ if(page==='privacy')main.innerHTML=`<article><h2>Accounts and notes</h2><p>Guest data stays in this browser. Signed-in goals, saved items, training results and saved kneeboard notes go to the site’s Railway database. Site administrators can see your username, email, sign-in and activity dates, and training totals. Pilot profiles and pictures are stored in the account database. Profiles are private unless you choose to list them on the Crew Board. Listed details are visible to signed-in members; you can unlist your profile at any time. Do not include private contact information or certificate numbers. Profile qualifications are self-reported. Community Verified Pilot badges are awarded by moderators after an independent review; they are not official certification. Public profile content can be moderated. Member reports, warnings and temporary restrictions are kept for community safety and are available to authorized admins. Hangar Feed comments are visible to signed-in members, may be reported or hidden, and are deleted with the author’s account or the parent post. Hangar Feed posts, photos and likes are associated with the member account and visible to signed-in members; reports are available to moderators. Members can delete their own posts. Account deletion removes those posts, reactions and reports. Training Twin finds listed Crew Board profiles at your selected training stage. Email addresses are used for sign-in, verification and password recovery. When enabled, Resend handles account emails. Passwords are salted and hashed. A session token lives in this tab for up to seven days. Save your private recovery code. Account deletion removes your account and synced items. Administrators retain the username change log with your account ID, old and new usernames and timestamps, even after deletion.</p><h2>Submissions</h2><p>You must sign in to read and submit posts. The site checks your session but does not attach your username or email to a question or confession. Hangar Feed posts are different: your username is shown with your post. Private messages include the sender and recipient usernames and are stored on the server. Deleting an account removes its messages for both participants. The submission database stores the category, text, review status, ID and response. The service uses a network identifier to limit spam and keeps a keyed fingerprint of the last IP used for sign-in or account activity to enforce network bans. Active IP bans remain until lifted. Hosting providers may retain technical logs. Do not include personal information. Submissions may remain until removed by a moderator. Contact TheHoldingPattern@Outlook.com to request removal using the text or post details.</p><button id="erase">Clear guest data</button></article>`
  if($('erase'))$('erase').onclick=()=>{if(confirm('Remove guest progress and notes from this browser?')){localStorage.removeItem('hp.guest');location.reload()}}
  window.scrollTo(0,0)
 }

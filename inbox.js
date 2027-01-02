@@ -112,6 +112,7 @@ function row(r,blocked){
  }else if(!direct){
   const a=document.createElement('a');a.href='my-hangar.html#'+r.kind;a.textContent=r.kind==='account'?'Account settings →':'Read community posts →';actions.append(a)
  }
+ if(direct&&!sent){const report=document.createElement('button');report.textContent='Report pilot';actions.append(report);report.onclick=()=>{let box=full.querySelector('[data-member-report]');if(box){box.remove();return}box=document.createElement('form');box.dataset.memberReport='';box.innerHTML='<label>Report reason<select name="reason" required><option value="">Choose a reason</option><option>Spam</option><option>Harassment</option><option>Inappropriate content</option><option>Private information</option><option>Other</option></select></label><label>Details (optional)<textarea name="detail" maxlength="500" rows="3" placeholder="Share only details you want moderators to review."></textarea></label><p class="muted">Your private message is not automatically included.</p><button class="primary">Send report</button><p role="status"></p>';full.append(box);box.onsubmit=async ev=>{ev.preventDefault();const send=box.querySelector('button');send.disabled=true;try{await P.api('memberReport',{kind:'member',target:r.pilot,...Object.fromEntries(new FormData(box))});box.textContent='Report sent to the moderation team.';report.disabled=true}catch(err){box.querySelector('[role=status]').textContent=err.message;send.disabled=false}}}}
  return item
 }
 function blockButton(other,undo){

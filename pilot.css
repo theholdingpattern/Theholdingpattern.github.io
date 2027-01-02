@@ -119,3 +119,16 @@ nav a{grid-column:span 2}nav a:nth-child(n+4){grid-column:span 3}
 .twin-form label{margin:0}.twin-form button{min-height:45px}
 @media(max-width:850px){.feed-layout{grid-template-columns:1fr}.feed-sidebar{position:static}}
 @media(max-width:620px){.twin-form{grid-template-columns:1fr}.feed-post{padding:15px}.feed-category{font-size:11px}}
+
+/* Community moderation and discussions */
+#items [data-permissions] fieldset{border:1px solid var(--edge);border-radius:12px;padding:12px;min-width:0;margin:12px 0}
+#items [data-permissions] .crew-toggle{margin:6px 0;padding:10px}
+#items [data-review-result] article{margin:10px 0;background:#19191e}
+#items [data-community] label[hidden],#items [data-badge-note][hidden],.feed-comments[hidden]{display:none}
+.feed-comments{border-top:1px solid var(--edge);padding-top:14px;margin-top:12px}
+.comments-list article{padding:12px;margin:8px 0;border-radius:10px;background:#18181d}
+.comments-list p{white-space:pre-wrap;overflow-wrap:anywhere}
+.comments-list .actions{margin-top:6px}.comments-list button{font-size:13px}
+.comments-controls form{max-width:none;margin-top:12px}.comments-controls textarea{min-height:65px}
+.feed-author p strong{font:600 12px system-ui;color:#b8d9fc}
+.crew-heading p strong{font-size:13px;color:#b8d9fc}
