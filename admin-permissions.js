@@ -1,7 +1,7 @@
 
 (()=>{'use strict'
 const e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const labels={profiles:'Pilot Profile moderation',crew:'Crew Board restrictions',twin:'Training Twin restrictions',feed:'Hangar Feed moderation',warnings:'Member warnings',suspensions:'Temporary suspensions',reports:'Report Center',badges:'Verified Pilot badges'}
+const labels={profiles:'Pilot Profile moderation',crew:'Crew Board restrictions',twin:'Training Twin restrictions',feed:'Hangar Feed moderation',warnings:'Member warnings',suspensions:'Temporary suspensions',reports:'Report Center',badges:'Pilot verification review and badge revocation'}
 const date=x=>new Date(x).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})
 const has=(owner,permissions,k)=>owner||permissions[k]===true
 function tools(r,owner,permissions){
@@ -11,7 +11,7 @@ function tools(r,owner,permissions){
  if(can('twin'))actions.push(['twinRestrict',c.twin?'Restore Training Twin':'Restrict Training Twin'])
  if(can('warnings'))actions.push(['warning','Issue official warning'])
  if(can('suspensions'))actions.push(['suspend',c.suspended>Date.now()?'Lift or change suspension':'Temporarily suspend account'])
- if(can('badges'))actions.push(['badge',c.badge?'Revoke Verified Pilot badge':'Approve Verified Pilot badge'])
+ if(can('badges')&&c.badge)actions.push(['badge','Revoke Verified Pilot badge'])
  const status=[c.crew?'Crew Board restricted':'',c.twin?'Training Twin restricted':'',c.suspended>Date.now()?'Suspended until '+date(c.suspended):'',c.badge?'Verified Pilot badge':''].filter(Boolean).join(' · ')
  const permissionsForm=owner&&r.staff?'<details><summary>Admin permissions</summary><form data-permissions="'+r.pilot+'"><fieldset><legend>Individual permissions</legend>'+Object.entries(labels).map(([k,v])=>'<label class="crew-toggle"><input type="checkbox" name="'+k+'" '+(r.permissions?.[k]?'checked':'')+'><span>'+e(v)+'</span></label>').join('')+'</fieldset><button class="primary">Save permissions</button><p class="muted">Existing core admin access remains. These switches govern the community tools.</p></form></details>':''
  if(!owner&&r.staff)return ''

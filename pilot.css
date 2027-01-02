@@ -132,3 +132,13 @@ nav a{grid-column:span 2}nav a:nth-child(n+4){grid-column:span 3}
 .comments-controls form{max-width:none;margin-top:12px}.comments-controls textarea{min-height:65px}
 .feed-author p strong{font:600 12px system-ui;color:#b8d9fc}
 .crew-heading p strong{font-size:13px;color:#b8d9fc}
+
+/* Private pilot verification */
+#pilotVerification{margin-top:16px}
+.verification-card form,.verification-review form{max-width:600px}
+.verification-code{padding:14px;border:1px solid var(--edge);border-radius:10px;background:#19191e;margin:12px 0}
+.verification-code small{display:block;color:#c7c1c8}
+.verification-code strong{display:block;font-size:25px;letter-spacing:.13em;margin-top:6px;font-family:ui-monospace,monospace}
+.verification-review .line input{flex:1;min-width:125px;width:auto;margin:0}
+.verification-review details{margin-top:12px}.verification-review .crew-toggle{margin:10px 0}
+.verification-review .panel{overflow-wrap:anywhere}
