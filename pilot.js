@@ -369,7 +369,7 @@ function moderation(){
   $('items').querySelectorAll('[data-owner]').forEach(b=>b.onclick=()=>{
    const r=pick(b.dataset.pilot),action=b.dataset.owner
    const warnings={grant:'Allow dashboard access using this account, including username changes, pilot emails, activity, moderation and posting controls? Only grant this to someone you trust. Current sessions will end.',revoke:'Remove dashboard privileges and sign out this user?',ban:'Ban this account, revoke any admin role and end all sessions?',unban:'Allow sign-in again? Admin access will stay off.',blockIP:'Block this last IP for everyone on it, including other people using the same Wi-Fi? The block stays in place until removed under IP bans.'}
-   manage({action,name:r.name,pilot:r.pilot,observed:r.observed},'@'+r.name+' · '+warnings[action],'owner')
+   const reason=['ban','unban'].includes(action)?prompt('Optional reason shown privately to this member (500 characters maximum)') : '';if(reason===null)return;if(reason.length>500){msg('Shorten the reason to 500 characters.');return}manage({action,reason,name:r.name,pilot:r.pilot,observed:r.observed},'@'+r.name+' · '+warnings[action],'owner')
   })
   $('items').querySelectorAll('[data-rename],[data-delete]').forEach(f=>f.onsubmit=ev=>{
    ev.preventDefault()
